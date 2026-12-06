@@ -192,6 +192,7 @@ function Post({ app }: PostProps) {
         const fetchAuthorized = async (config: { headers: { authorization: string } } | undefined) => {
             const basePath = collection_id ? `/get-post/${collection_id}` : "/get-post";
             const backendParams = toBackendQueryParams(new URLSearchParams(search));
+            backendParams.set("include_window", "true");
             const post = await http.get<PostDetailed>(`${basePath}/${id}?${backendParams.toString()}`, config);
 
             updatePost(post.data);
@@ -270,10 +271,8 @@ function Post({ app }: PostProps) {
         const fetch = async () => {
             try {
                 let config = await app.getAuthorization(location, navigate, false);
-                const backendParams = toBackendQueryParams(new URLSearchParams(search));
-                backendParams.set("exclude_window", "true");
                 const basePath = collection_id ? `/get-post/${collection_id}` : "/get-post";
-                const result = await http.get<PostDetailed>(`${basePath}/${id}?${backendParams.toString()}`, config);
+                const result = await http.get<PostDetailed>(`${basePath}/${id}`, config);
 
                 if (post) {
                     result.data.prev_post = post.prev_post;

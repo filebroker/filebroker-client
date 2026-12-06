@@ -16,7 +16,7 @@ import http from "../../http-common";
 import { useSnackbar } from "notistack";
 import { FileMetadataDisplay } from "../../components/media/FileMetadataDisplay";
 import { PageTitle } from "../../index";
-import { getPostQuerySelection, PostQuerySelection, toBackendQueryParams } from "../../QueryState";
+import { getPostQuerySelection, PostQuerySelection } from "../../QueryState";
 import { ConstrictionPillRow } from "../../components/query/ConstrictionPillRow";
 
 class PostSearchProps {
@@ -174,13 +174,7 @@ function PostSearch({ app }: PostSearchProps) {
                             }
 
                             const config = await app.getAuthorization(location, navigate, false);
-                            const backendParams = toBackendQueryParams(new URLSearchParams(search));
-                            backendParams.set("exclude_window", "true");
-
-                            const result = await http.get<PostDetailed>(
-                                `/get-post/${post.pk}?${backendParams.toString()}`,
-                                config
-                            );
+                            const result = await http.get<PostDetailed>(`/get-post/${post.pk}`, config);
 
                             return result.data.is_deletable;
                         },
