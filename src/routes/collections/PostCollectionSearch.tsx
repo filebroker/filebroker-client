@@ -12,6 +12,7 @@ import { useSnackbar } from "notistack";
 import { PageTitle } from "../../index";
 import { faFolderOpen } from "@fortawesome/free-solid-svg-icons";
 import { ConstrictionPillRow } from "../../components/query/ConstrictionPillRow";
+import { useScrollRestoration } from "../../hooks/useScrollRestoration";
 
 class PostCollectionSearchProps {
     app: App;
@@ -24,6 +25,7 @@ class PostCollectionSearchProps {
 function PostCollectionSearch({ app }: PostCollectionSearchProps) {
     const [fullCount, setFullCount] = useState<number | null>(0);
     const [pageCount, setPageCount] = useState<number | null>(0);
+    const [loadedSearch, setLoadedSearch] = useState<string | null>(null);
     const [collections, setCollections] = useState<PostCollectionQueryObject[]>([]);
     const [modCount, setModCount] = useState(0);
     const location = useLocation();
@@ -31,6 +33,8 @@ function PostCollectionSearch({ app }: PostCollectionSearchProps) {
     const query = extractQueryFromSearch(search);
     const navigate = useNavigate();
     const { enqueueSnackbar } = useSnackbar();
+
+    useScrollRestoration(loadedSearch === search && app.state.modalStack.length === 0);
 
     useEffect(() => {
         let active = true;
@@ -45,6 +49,7 @@ function PostCollectionSearch({ app }: PostCollectionSearchProps) {
                 setFullCount(searchResult.full_count);
                 setPageCount(searchResult.pages);
                 setCollections(searchResult.collections ?? []);
+                setLoadedSearch(search);
             })
             .catch((e) => {
                 if (active) {
@@ -63,10 +68,6 @@ function PostCollectionSearch({ app }: PostCollectionSearchProps) {
             if (!modal.closed) {
                 modal.close();
             }
-
-            setFullCount(0);
-            setPageCount(0);
-            setCollections([]);
         };
     }, [search, modCount]);
 

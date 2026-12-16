@@ -18,6 +18,7 @@ import { FileMetadataDisplay } from "../../components/media/FileMetadataDisplay"
 import { PageTitle } from "../../index";
 import { getPostQuerySelection, PostQuerySelection } from "../../QueryState";
 import { ConstrictionPillRow } from "../../components/query/ConstrictionPillRow";
+import { useScrollRestoration } from "../../hooks/useScrollRestoration";
 
 class PostSearchProps {
     app: App;
@@ -30,6 +31,7 @@ class PostSearchProps {
 function PostSearch({ app }: PostSearchProps) {
     const [fullCount, setFullCount] = useState<number | null>(0);
     const [pageCount, setPageCount] = useState<number | null>(0);
+    const [loadedSearch, setLoadedSearch] = useState<string | null>(null);
     const [posts, setPosts] = useState<PostQueryObject[]>([]);
     const [modCount, setModCount] = useState(0);
     const location = useLocation();
@@ -37,6 +39,8 @@ function PostSearch({ app }: PostSearchProps) {
     const query = extractQueryFromSearch(search);
     const navigate = useNavigate();
     const { enqueueSnackbar } = useSnackbar();
+
+    useScrollRestoration(loadedSearch === search && app.state.modalStack.length === 0);
 
     useEffect(() => {
         let active = true;
@@ -51,6 +55,7 @@ function PostSearch({ app }: PostSearchProps) {
                 setFullCount(searchResult.full_count);
                 setPageCount(searchResult.pages);
                 setPosts(searchResult.posts ?? []);
+                setLoadedSearch(search);
             })
             .catch((e) => {
                 if (active) {

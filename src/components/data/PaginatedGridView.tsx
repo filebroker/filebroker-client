@@ -178,12 +178,18 @@ export function PaginatedGridView({
                         const duration = getMediaDurationDisplay?.(item);
 
                         return (
-                            <ImageListItem key={item.pk}>
+                            <ImageListItem key={item.pk} data-grid-item-pk={item.pk}>
                                 <Button
                                     component={Link}
                                     to={{
                                         pathname: onItemClickPath(item),
                                         search: stripQueryParamsOnItemClick ? undefined : search,
+                                    }}
+                                    state={{
+                                        gridOrigin: {
+                                            pathname: location.pathname,
+                                            search: location.search,
+                                        },
                                     }}
                                     className="paginated_grid_view_item_button"
                                     key={"link_" + item.pk}

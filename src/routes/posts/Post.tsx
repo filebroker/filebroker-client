@@ -57,6 +57,28 @@ function Post({ app }: PostProps) {
     const navigate = useNavigate();
     const { enqueueSnackbar } = useSnackbar();
 
+    function normalizeSearch(search: string): string {
+        const params = new URLSearchParams(search);
+
+        if (params.get("page") === "0") {
+            params.delete("page");
+        }
+
+        params.sort();
+        return params.toString();
+    }
+
+    const backLocation = {
+        pathname: collection_id ? "/collection/" + collection_id : "/posts",
+        search: search,
+    };
+
+    const gridOrigin = location.state?.gridOrigin;
+
+    const canNavigateBack =
+        gridOrigin?.pathname === backLocation.pathname &&
+        normalizeSearch(gridOrigin.search) === normalizeSearch(backLocation.search);
+
     const isInitialMount = useRef(true);
 
     const [isEditMode, setEditMode] = useState(false);
@@ -372,7 +394,10 @@ function Post({ app }: PostProps) {
                 search: searchParams.toString(),
                 key: post.next_post.pk.toString(),
             };
-            navigate(location);
+            navigate(location, {
+                replace: true,
+                state: gridOrigin ? { gridOrigin } : undefined,
+            });
         }
     };
 
@@ -595,7 +620,14 @@ function Post({ app }: PostProps) {
                 key: post.prev_post.pk.toString(),
             };
             prevLink = (
-                <Button component={Link} to={location} size="large" sx={{ minWidth: "0" }}>
+                <Button
+                    component={Link}
+                    to={location}
+                    replace
+                    state={gridOrigin ? { gridOrigin } : undefined}
+                    size="large"
+                    sx={{ minWidth: "0" }}
+                >
                     <FontAwesomeSvgIcon fontSize="inherit" icon={faAngleLeft} />
                 </Button>
             );
@@ -609,7 +641,14 @@ function Post({ app }: PostProps) {
                 key: post.next_post.pk.toString(),
             };
             nextLink = (
-                <Button component={Link} to={location} size="large" sx={{ minWidth: "0" }}>
+                <Button
+                    component={Link}
+                    to={location}
+                    replace
+                    state={gridOrigin ? { gridOrigin } : undefined}
+                    size="large"
+                    sx={{ minWidth: "0" }}
+                >
                     <FontAwesomeSvgIcon fontSize="inherit" icon={faAngleRight} />
                 </Button>
             );
@@ -628,9 +667,21 @@ function Post({ app }: PostProps) {
                         component={Link}
                         startIcon={<FontAwesomeSvgIcon icon={faAngleLeft} />}
                         sx={{ marginRight: "5px" }}
-                        to={{
-                            pathname: collection_id ? "/collection/" + collection_id : "/posts",
-                            search: search,
+                        to={backLocation}
+                        state={{ scrollToGridItemPk: Number(id) }}
+                        onClick={(e) => {
+                            if (
+                                canNavigateBack &&
+                                !e.defaultPrevented &&
+                                e.button === 0 &&
+                                !e.ctrlKey &&
+                                !e.metaKey &&
+                                !e.shiftKey &&
+                                !e.altKey
+                            ) {
+                                e.preventDefault();
+                                navigate(-1);
+                            }
                         }}
                     >
                         Back

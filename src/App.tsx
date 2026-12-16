@@ -176,6 +176,7 @@ function NormalizeAnonymousAccessFilter({ app, children }: { app: App; children:
                 search: params.toString(),
                 hash: location.hash,
             }}
+            state={location.state}
         />
     );
 }
@@ -192,6 +193,7 @@ function DefaultAccessFilterRoute({ app, children }: { app: App; children: React
                     pathname: location.pathname,
                     search: `?access_filter=${defaultAccessFilter}`,
                 }}
+                state={location.state}
             />
         );
     }

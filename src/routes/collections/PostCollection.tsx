@@ -39,14 +39,22 @@ import AddIcon from "@mui/icons-material/Add";
 import { PostCollectionEditHistoryDialogue } from "../../components/dialogs/PostEditHistoryDialogue";
 import { PageTitle } from "../../index";
 import { ConstrictionPillRow } from "../../components/query/ConstrictionPillRow";
+import { useScrollRestoration } from "../../hooks/useScrollRestoration";
 
 export function PostCollection({ app }: { app: App }) {
     let { id } = useParams();
+    const [loadedSearch, setLoadedSearch] = useState<string | null>(null);
     const [postCollection, setPostCollection] = useState<PostCollectionDetailed | null>(null);
     const location = useLocation();
     const search = location.search;
     const navigate = useNavigate();
     const { enqueueSnackbar } = useSnackbar();
+
+    useScrollRestoration(
+        loadedSearch === location.pathname + search &&
+            postCollection?.pk === Number(id) &&
+            app.state.modalStack.length === 0
+    );
 
     const [fullCount, setFullCount] = useState<number | null>(0);
     const [pageCount, setPageCount] = useState<number | null>(0);
@@ -159,6 +167,7 @@ export function PostCollection({ app }: { app: App }) {
                 setFullCount(searchResult.full_count);
                 setPageCount(searchResult.pages);
                 setCollectionPosts(searchResult.collection_items ?? []);
+                setLoadedSearch(location.pathname + search);
             })
             .catch((e) => {
                 if (requestId === postsRequestId.current) {
@@ -187,6 +196,7 @@ export function PostCollection({ app }: { app: App }) {
             setFullCount(0);
             setPageCount(0);
             setCollectionPosts([]);
+            setLoadedSearch(null);
         };
     }, [search, postCollection, location, navigate]);
 
