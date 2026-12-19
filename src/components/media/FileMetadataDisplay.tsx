@@ -105,10 +105,10 @@ export function FileMetadataDisplay({
                         <AutoHideTableRow
                             title="Video Codec"
                             value={
-                                s3_object_metadata.video_codec_name +
-                                " (" +
-                                s3_object_metadata.video_codec_long_name +
-                                ")"
+                                s3_object_metadata.video_codec_name
+                                + " ("
+                                + s3_object_metadata.video_codec_long_name
+                                + ")"
                             }
                         />
                         <AutoHideTableRow title="Video Framerate" value={s3_object_metadata.video_frame_rate} />
@@ -116,10 +116,10 @@ export function FileMetadataDisplay({
                         <AutoHideTableRow
                             title="Audio Codec"
                             value={
-                                s3_object_metadata.audio_codec_name +
-                                " (" +
-                                s3_object_metadata.audio_codec_long_name +
-                                ")"
+                                s3_object_metadata.audio_codec_name
+                                + " ("
+                                + s3_object_metadata.audio_codec_long_name
+                                + ")"
                             }
                         />
                         <AutoHideTableRow title="Audio Bitrate Max" value={s3_object_metadata.audio_bit_rate_max} />

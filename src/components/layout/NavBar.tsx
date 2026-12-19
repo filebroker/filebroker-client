@@ -229,10 +229,10 @@ export default function NavBar({ app }: { app: App }) {
                                                                     : undefined
                                                             }
                                                         >
-                                                            {!app.getUser()?.avatar_object_key &&
-                                                                (
-                                                                    app.getUser()!.display_name ??
-                                                                    app.getUser()!.user_name
+                                                            {!app.getUser()?.avatar_object_key
+                                                                && (
+                                                                    app.getUser()!.display_name
+                                                                    ?? app.getUser()!.user_name
                                                                 )
                                                                     .split(/\s+/i, 3)
                                                                     .filter((s) => s.length > 0)
@@ -347,8 +347,8 @@ export default function NavBar({ app }: { app: App }) {
                                             : undefined
                                     }
                                 >
-                                    {!app.getUser()?.avatar_object_key &&
-                                        (app.getUser()!.display_name ?? app.getUser()!.user_name)
+                                    {!app.getUser()?.avatar_object_key
+                                        && (app.getUser()!.display_name ?? app.getUser()!.user_name)
                                             .split(/\s+/i, 3)
                                             .filter((s) => s.length > 0)
                                             .map((s) => s[0].toUpperCase())}

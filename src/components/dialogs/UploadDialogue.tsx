@@ -455,9 +455,9 @@ function UploadDialogue({ app, modal }: UploadDialogueProps) {
                 <Button
                     color="secondary"
                     disabled={
-                        ((file != null || fileList != null) && !selectedBroker) ||
-                        (!isUploadingFolder && file === null) ||
-                        (isUploadingFolder && (fileList === null || fileList.length === 0))
+                        ((file != null || fileList != null) && !selectedBroker)
+                        || (!isUploadingFolder && file === null)
+                        || (isUploadingFolder && (fileList === null || fileList.length === 0))
                     }
                     onClick={async (e) => {
                         e.preventDefault();

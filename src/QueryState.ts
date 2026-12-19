@@ -56,11 +56,11 @@ export function parseQueryDefinition(
     }
 
     const isSimple =
-        mode === "simple" ||
-        params.has("tag") ||
-        params.has("text") ||
-        params.has("sort") ||
-        preferredMode === "simple";
+        mode === "simple"
+        || params.has("tag")
+        || params.has("text")
+        || params.has("sort")
+        || preferredMode === "simple";
 
     if (!isSimple) {
         return {

@@ -596,8 +596,8 @@ export function GroupDetailPage({ app }: { app: App }) {
                                             : undefined
                                     }
                                 >
-                                    {!group.avatar_object_key &&
-                                        group.name
+                                    {!group.avatar_object_key
+                                        && group.name
                                             .split(/\s+/i, 3)
                                             .filter((s) => s.length > 0)
                                             .map((s) => s[0].toUpperCase())}
@@ -930,8 +930,8 @@ export function GroupDetailPage({ app }: { app: App }) {
                                                         `Removed user ${member.user.display_name ?? member.user.user_name} from group`,
                                                     (_) =>
                                                         !(
-                                                            group.owner.pk === app.getUser()?.pk ||
-                                                            membership?.administrator
+                                                            group.owner.pk === app.getUser()?.pk
+                                                            || membership?.administrator
                                                         ),
                                                     <GroupRemoveIcon />,
                                                     undefined,
@@ -959,8 +959,8 @@ export function GroupDetailPage({ app }: { app: App }) {
                                                         `Banned user ${member.user.display_name ?? member.user.user_name} from group`,
                                                     (_) =>
                                                         !(
-                                                            group.owner.pk === app.getUser()?.pk ||
-                                                            membership?.administrator
+                                                            group.owner.pk === app.getUser()?.pk
+                                                            || membership?.administrator
                                                         ),
                                                     <BlockIcon />,
                                                     "error",
@@ -1049,8 +1049,8 @@ export function GroupDetailPage({ app }: { app: App }) {
                                                         `Removed user ${member.user.display_name ?? member.user.user_name} from group`,
                                                     (_) =>
                                                         !(
-                                                            group.owner.pk === app.getUser()?.pk ||
-                                                            membership?.administrator
+                                                            group.owner.pk === app.getUser()?.pk
+                                                            || membership?.administrator
                                                         ),
                                                     <GroupRemoveIcon />,
                                                     undefined,
@@ -1078,8 +1078,8 @@ export function GroupDetailPage({ app }: { app: App }) {
                                                         `Banned user ${member.user.display_name ?? member.user.user_name} from group`,
                                                     (_) =>
                                                         !(
-                                                            group.owner.pk === app.getUser()?.pk ||
-                                                            membership?.administrator
+                                                            group.owner.pk === app.getUser()?.pk
+                                                            || membership?.administrator
                                                         ),
                                                     <BlockIcon />,
                                                     "error",
@@ -1128,8 +1128,8 @@ export function GroupDetailPage({ app }: { app: App }) {
                                                     id: "granted_by",
                                                     name: "Granted By",
                                                     renderCellValue: (brokerAccess) =>
-                                                        brokerAccess.granted_by.display_name ??
-                                                        brokerAccess.granted_by.user_name,
+                                                        brokerAccess.granted_by.display_name
+                                                        ?? brokerAccess.granted_by.user_name,
                                                     allowSorting: true,
                                                 },
                                                 {
@@ -1179,8 +1179,8 @@ export function GroupDetailPage({ app }: { app: App }) {
                                                     id: "invited_user",
                                                     name: "Invited User",
                                                     renderCellValue: (invite) =>
-                                                        invite.invited_user?.display_name ??
-                                                        invite.invited_user?.user_name,
+                                                        invite.invited_user?.display_name
+                                                        ?? invite.invited_user?.user_name,
                                                 },
                                                 {
                                                     id: "creation_timestamp",
@@ -1193,16 +1193,16 @@ export function GroupDetailPage({ app }: { app: App }) {
                                                     id: "expiration_timestamp",
                                                     name: "Expires At",
                                                     renderCellValue: (invite) =>
-                                                        invite.expiration_timestamp &&
-                                                        new Date(invite.expiration_timestamp).toLocaleString(),
+                                                        invite.expiration_timestamp
+                                                        && new Date(invite.expiration_timestamp).toLocaleString(),
                                                     allowSorting: true,
                                                 },
                                                 {
                                                     id: "last_used_timestamp",
                                                     name: "Last Used",
                                                     renderCellValue: (invite) =>
-                                                        invite.last_used_timestamp &&
-                                                        new Date(invite.last_used_timestamp).toLocaleString(),
+                                                        invite.last_used_timestamp
+                                                        && new Date(invite.last_used_timestamp).toLocaleString(),
                                                     allowSorting: true,
                                                 },
                                                 {
@@ -1496,8 +1496,8 @@ export function GroupDetailPage({ app }: { app: App }) {
                                                         `Unbanned user ${member.user.display_name ?? member.user.user_name} from group`,
                                                     () =>
                                                         !(
-                                                            group.owner.pk === app.getUser()?.pk ||
-                                                            membership?.administrator
+                                                            group.owner.pk === app.getUser()?.pk
+                                                            || membership?.administrator
                                                         ),
                                                     <UndoIcon />
                                                 ),

@@ -91,11 +91,11 @@ export function GlobalQueryInput({
         const params = new URLSearchParams(location.search);
 
         if (
-            params.has("mode") ||
-            params.has("query") ||
-            params.has("tag") ||
-            params.has("text") ||
-            params.has("sort")
+            params.has("mode")
+            || params.has("query")
+            || params.has("tag")
+            || params.has("text")
+            || params.has("sort")
         ) {
             return;
         }
@@ -240,8 +240,8 @@ export function GlobalQueryInput({
     const selectSuggestion = (item: QuerySuggestion) => {
         if (item.type === "tag" && definition.mode === "simple") {
             if (
-                definition.tags.length >= 10 ||
-                definition.tags.some((tag) => tag.toLowerCase() === item.tag.tag_name.toLowerCase())
+                definition.tags.length >= 10
+                || definition.tags.some((tag) => tag.toLowerCase() === item.tag.tag_name.toLowerCase())
             ) {
                 return;
             }

@@ -76,8 +76,8 @@ function Post({ app }: PostProps) {
     const gridOrigin = location.state?.gridOrigin;
 
     const canNavigateBack =
-        gridOrigin?.pathname === backLocation.pathname &&
-        normalizeSearch(gridOrigin.search) === normalizeSearch(backLocation.search);
+        gridOrigin?.pathname === backLocation.pathname
+        && normalizeSearch(gridOrigin.search) === normalizeSearch(backLocation.search);
 
     const isInitialMount = useRef(true);
 
@@ -671,13 +671,13 @@ function Post({ app }: PostProps) {
                         state={{ scrollToGridItemPk: Number(id) }}
                         onClick={(e) => {
                             if (
-                                canNavigateBack &&
-                                !e.defaultPrevented &&
-                                e.button === 0 &&
-                                !e.ctrlKey &&
-                                !e.metaKey &&
-                                !e.shiftKey &&
-                                !e.altKey
+                                canNavigateBack
+                                && !e.defaultPrevented
+                                && e.button === 0
+                                && !e.ctrlKey
+                                && !e.metaKey
+                                && !e.shiftKey
+                                && !e.altKey
                             ) {
                                 e.preventDefault();
                                 navigate(-1);

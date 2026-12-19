@@ -85,8 +85,8 @@ export async function performSearchQuery(
                         const queryPart = sourceChars.slice(startIdx, endIdx).join("");
 
                         const marker =
-                            " ".repeat(Math.max(0, start - startIdx)) +
-                            (end > start ? "^" + "-".repeat(Math.max(0, end - start - 1)) + "^" : "^");
+                            " ".repeat(Math.max(0, start - startIdx))
+                            + (end > start ? "^" + "-".repeat(Math.max(0, end - start - 1)) + "^" : "^");
 
                         compilationErrors.push(
                             <div key={index}>

@@ -442,8 +442,8 @@ export class App extends React.Component<
                 user: loginResponse?.user ?? null,
                 loginExpiry: loginExpiry,
                 userPreferences: loginResponse
-                    ? (loginResponse.preferences ??
-                      (state.user?.pk === loginResponse.user.pk ? state.userPreferences : null))
+                    ? (loginResponse.preferences
+                      ?? (state.user?.pk === loginResponse.user.pk ? state.userPreferences : null))
                     : null,
             }),
             () => {

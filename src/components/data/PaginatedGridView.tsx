@@ -323,10 +323,10 @@ export function PaginatedGridView({
                                                 action.fn([item]);
                                             }}
                                             disabled={
-                                                action.disabled ||
-                                                (action.enableForItem && !action.enableForItem(item)) ||
-                                                (action.enableForItemAsync &&
-                                                    !enabledGridActionsAsync[item.pk]?.includes(action.name))
+                                                action.disabled
+                                                || (action.enableForItem && !action.enableForItem(item))
+                                                || (action.enableForItemAsync
+                                                    && !enabledGridActionsAsync[item.pk]?.includes(action.name))
                                             }
                                         >
                                             <ListItemIcon

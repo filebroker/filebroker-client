@@ -185,8 +185,8 @@ export function QueryComposer({
             onSortChange({
                 attribute: option.sort.attribute,
                 descending:
-                    descending ??
-                    (currentSort?.attribute === option.sort.attribute
+                    descending
+                    ?? (currentSort?.attribute === option.sort.attribute
                         ? !currentSort.descending
                         : option.sort.descending),
             });

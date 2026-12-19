@@ -191,11 +191,11 @@ export function LoginForm({
             <Button
                 type="submit"
                 disabled={
-                    loginDisabled ||
-                    userName.length === 0 ||
-                    password.length === 0 ||
-                    loginFailed ||
-                    (showCaptcha && !captchaToken)
+                    loginDisabled
+                    || userName.length === 0
+                    || password.length === 0
+                    || loginFailed
+                    || (showCaptcha && !captchaToken)
                 }
                 size="large"
                 variant="contained"
@@ -349,10 +349,10 @@ function ResetPasswordForm({
                         // use !! to force this to be a boolean instead of boolean | string
                         error={!!(passwordConfirm && newPassword && newPassword !== passwordConfirm)}
                         helperText={
-                            passwordConfirm &&
-                            newPassword &&
-                            newPassword !== passwordConfirm &&
-                            "Passwords do not match"
+                            passwordConfirm
+                            && newPassword
+                            && newPassword !== passwordConfirm
+                            && "Passwords do not match"
                         }
                         fullWidth
                         onChange={(e) => setNewPassword(e.currentTarget.value)}
@@ -374,10 +374,10 @@ function ResetPasswordForm({
                         // use !! to force this to be a boolean instead of boolean | string
                         error={!!(passwordConfirm && newPassword && newPassword !== passwordConfirm)}
                         helperText={
-                            passwordConfirm &&
-                            newPassword &&
-                            newPassword !== passwordConfirm &&
-                            "Passwords do not match"
+                            passwordConfirm
+                            && newPassword
+                            && newPassword !== passwordConfirm
+                            && "Passwords do not match"
                         }
                         fullWidth
                         onChange={(e) => setPasswordConfirm(e.currentTarget.value)}
@@ -397,14 +397,14 @@ function ResetPasswordForm({
                     variant="contained"
                     startIcon={<FontAwesomeSvgIcon fontSize="inherit" icon={faKey} />}
                     disabled={
-                        !email ||
-                        emailInvalid ||
-                        !userName ||
-                        passwordScore < 3 ||
-                        !newPassword ||
-                        !passwordConfirm ||
-                        newPassword !== passwordConfirm ||
-                        invalidCredentials
+                        !email
+                        || emailInvalid
+                        || !userName
+                        || passwordScore < 3
+                        || !newPassword
+                        || !passwordConfirm
+                        || newPassword !== passwordConfirm
+                        || invalidCredentials
                     }
                     onClick={async () => {
                         const loadingModal = app.openLoadingModal();

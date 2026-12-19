@@ -51,9 +51,9 @@ export function PostCollection({ app }: { app: App }) {
     const { enqueueSnackbar } = useSnackbar();
 
     useScrollRestoration(
-        loadedSearch === location.pathname + search &&
-            postCollection?.pk === Number(id) &&
-            app.state.modalStack.length === 0
+        loadedSearch === location.pathname + search
+            && postCollection?.pk === Number(id)
+            && app.state.modalStack.length === 0
     );
 
     const [fullCount, setFullCount] = useState<number | null>(0);

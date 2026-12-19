@@ -196,8 +196,8 @@ export function GroupMembershipList({ app }: { app: App }) {
                                     id: "group.owner",
                                     name: "Owner",
                                     renderCellValue: (groupMembership) =>
-                                        groupMembership.group.owner.display_name ??
-                                        groupMembership.group.owner.user_name,
+                                        groupMembership.group.owner.display_name
+                                        ?? groupMembership.group.owner.user_name,
                                 },
                                 {
                                     id: "granted_by",
@@ -307,8 +307,8 @@ export function GroupMembershipList({ app }: { app: App }) {
                                 id: "expiration_timestamp",
                                 name: "Expires At",
                                 renderCellValue: (invite) =>
-                                    invite.expiration_timestamp &&
-                                    new Date(invite.expiration_timestamp).toLocaleString(),
+                                    invite.expiration_timestamp
+                                    && new Date(invite.expiration_timestamp).toLocaleString(),
                                 allowSorting: true,
                             },
                             {

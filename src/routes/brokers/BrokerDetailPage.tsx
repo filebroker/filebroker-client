@@ -329,10 +329,10 @@ export function BrokerAccessCreator({
                         <Button
                             color="secondary"
                             disabled={
-                                isQuotaInvalid ||
-                                isGroupInvalid ||
-                                isUserInvalid ||
-                                (activeTab === 1 && !Boolean(userName))
+                                isQuotaInvalid
+                                || isGroupInvalid
+                                || isUserInvalid
+                                || (activeTab === 1 && !Boolean(userName))
                             }
                             startIcon={<FontAwesomeSvgIcon fontSize="inherit" icon={faFloppyDisk} />}
                             onClick={async () => {
@@ -965,8 +965,8 @@ export function BrokerDetailPage({ app }: { app: App }) {
                                         </div>
                                         <div
                                             className={
-                                                "form-paper-button-row" +
-                                                (bucketEditMode ? " form-paper-button--expanded" : "")
+                                                "form-paper-button-row"
+                                                + (bucketEditMode ? " form-paper-button--expanded" : "")
                                             }
                                         >
                                             {bucketEditMode ? (
@@ -1248,8 +1248,8 @@ export function BrokerDetailPage({ app }: { app: App }) {
                                                 id: "granted_user",
                                                 name: "User",
                                                 renderCellValue: (brokerAccess) =>
-                                                    brokerAccess.granted_user?.display_name ??
-                                                    brokerAccess.granted_user?.user_name,
+                                                    brokerAccess.granted_user?.display_name
+                                                    ?? brokerAccess.granted_user?.user_name,
                                                 allowSorting: true,
                                             },
                                             {
@@ -1279,8 +1279,8 @@ export function BrokerDetailPage({ app }: { app: App }) {
                                                 id: "granted_by",
                                                 name: "Granted By",
                                                 renderCellValue: (brokerAccess) =>
-                                                    brokerAccess.granted_by.display_name ??
-                                                    brokerAccess.granted_by.user_name,
+                                                    brokerAccess.granted_by.display_name
+                                                    ?? brokerAccess.granted_by.user_name,
                                                 allowSorting: true,
                                             },
                                             {

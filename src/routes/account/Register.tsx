@@ -152,8 +152,10 @@ function Register({ app }: RegisterProps) {
                             value={userName}
                             error={userNameInvalid || userNameTaken}
                             helperText={
-                                (userNameInvalid || userNameTaken) &&
-                                (userNameInvalid ? "User name invalid: cannot contain whitespace" : "User name taken")
+                                (userNameInvalid || userNameTaken)
+                                && (userNameInvalid
+                                    ? "User name invalid: cannot contain whitespace"
+                                    : "User name taken")
                             }
                             fullWidth
                             onChange={(e) => {
@@ -235,14 +237,14 @@ function Register({ app }: RegisterProps) {
                             variant="contained"
                             startIcon={<FontAwesomeSvgIcon fontSize="inherit" icon={faUserPlus} />}
                             disabled={
-                                loginDisabled ||
-                                userName.length === 0 ||
-                                password.length === 0 ||
-                                !captchaToken ||
-                                passwordScore < 3 ||
-                                !passwordConfirm ||
-                                password !== passwordConfirm ||
-                                emailInvalid
+                                loginDisabled
+                                || userName.length === 0
+                                || password.length === 0
+                                || !captchaToken
+                                || passwordScore < 3
+                                || !passwordConfirm
+                                || password !== passwordConfirm
+                                || emailInvalid
                             }
                         >
                             Register

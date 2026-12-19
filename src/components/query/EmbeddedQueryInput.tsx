@@ -44,8 +44,8 @@ export function EmbeddedQueryInput({
 
     const [accessFilter, setAccessFilter] = useState<AccessFilter>(
         () =>
-            initialAccessFilter ??
-            (app.isLoggedIn() ? (app.getUserPreferences()?.default_access_filter ?? "all") : "all")
+            initialAccessFilter
+            ?? (app.isLoggedIn() ? (app.getUserPreferences()?.default_access_filter ?? "all") : "all")
     );
 
     const hasEdited = useRef(false);
@@ -171,8 +171,8 @@ export function EmbeddedQueryInput({
     const selectSuggestion = (item: QuerySuggestion) => {
         if (item.type === "tag" && definition.mode === "simple") {
             if (
-                definition.tags.length >= 10 ||
-                definition.tags.some((tag) => tag.toLowerCase() === item.tag.tag_name.toLowerCase())
+                definition.tags.length >= 10
+                || definition.tags.some((tag) => tag.toLowerCase() === item.tag.tag_name.toLowerCase())
             ) {
                 return;
             }

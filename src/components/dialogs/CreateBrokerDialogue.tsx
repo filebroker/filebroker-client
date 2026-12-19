@@ -316,12 +316,12 @@ function CreateBrokerDialogue({ app, modal }: CreateBrokerDialogueProps) {
                         color="secondary"
                         type="submit"
                         disabled={
-                            submitDisabled ||
-                            name.length === 0 ||
-                            bucket.length === 0 ||
-                            endpoint.length === 0 ||
-                            accessKey.length === 0 ||
-                            secretKey.length === 0
+                            submitDisabled
+                            || name.length === 0
+                            || bucket.length === 0
+                            || endpoint.length === 0
+                            || accessKey.length === 0
+                            || secretKey.length === 0
                         }
                     >
                         Create Broker

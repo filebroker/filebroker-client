@@ -130,8 +130,8 @@ export function ProfilePage({ app, initialUser }: ProfilePageProps) {
                                 : undefined
                         }
                     >
-                        {!user.avatar_object_key &&
-                            (user.display_name ?? user.user_name)
+                        {!user.avatar_object_key
+                            && (user.display_name ?? user.user_name)
                                 .split(/\s+/i, 3)
                                 .filter((s) => s.length > 0)
                                 .map((s) => s[0].toUpperCase())}
@@ -397,13 +397,13 @@ function ChangePasswordForm({ app, user, modal }: { app: App; user: User; modal:
             )}
             <Button
                 disabled={
-                    !password ||
-                    passwordScore < 3 ||
-                    !newPassword ||
-                    !passwordConfirm ||
-                    newPassword !== passwordConfirm ||
-                    newPassword === password ||
-                    (showCaptcha && !captchaToken)
+                    !password
+                    || passwordScore < 3
+                    || !newPassword
+                    || !passwordConfirm
+                    || newPassword !== passwordConfirm
+                    || newPassword === password
+                    || (showCaptcha && !captchaToken)
                 }
                 size="large"
                 variant="contained"
