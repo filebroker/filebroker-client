@@ -31,6 +31,7 @@ import dagre from "cytoscape-dagre";
 import { PageTitle, StyledAutocomplete } from "../../index";
 import { TagEditHistoryDialogue } from "../../components/dialogs/PostEditHistoryDialogue";
 import { QueryAutocompleteTextField } from "../../components/query/QueryInput";
+import { compileQueryDefinition } from "../../QueryState";
 
 cytoscape.use(dagre);
 
@@ -113,12 +114,20 @@ export function TagDetailPage({ app }: { app: App }) {
         loadTag();
     }, [id, editMode]);
 
+    const getTagQuery = (tag: TagDetailed): string =>
+        compileQueryDefinition({
+            mode: "simple",
+            tags: [tag.tag_name],
+            text: "",
+            sort: null,
+        });
+
     const loadPosts = async () => {
         if (tag) {
             try {
                 const config = await app.getAuthorization(location, navigate, false);
                 const response = await http.get<SearchResult>(
-                    `/search?query=${encodeURIComponent(`\`${tag.tag_name}\` %limit(5)`)}`,
+                    `/search?query=${encodeURIComponent(`${getTagQuery(tag)} %limit(5)`)}`,
                     config
                 );
                 setPosts(response.data.posts || []);
@@ -132,7 +141,7 @@ export function TagDetailPage({ app }: { app: App }) {
             try {
                 const config = await app.getAuthorization(location, navigate, false);
                 const response = await http.get<SearchResult>(
-                    `/search/collection?query=${encodeURIComponent(`\`${tag.tag_name}\` %limit(5)`)}`,
+                    `/search/collection?query=${encodeURIComponent(`${getTagQuery(tag)} %limit(5)`)}`,
                     config
                 );
                 setCollections(response.data.collections || []);
@@ -159,6 +168,13 @@ export function TagDetailPage({ app }: { app: App }) {
             loadHierarchy();
         }
     }, [tag]);
+
+    const tagSearch = tag
+        ? new URLSearchParams({
+              mode: "simple",
+              tag: tag.tag_name,
+          }).toString()
+        : "";
 
     return (
         <div id="TagDetailPage">
@@ -446,7 +462,7 @@ export function TagDetailPage({ app }: { app: App }) {
                     <PreviewGrid
                         title="Posts"
                         items={posts}
-                        searchLink={`/posts?query=${encodeURIComponent(`\`${tag.tag_name}\``)}`}
+                        searchLink={`/posts?${tagSearch}`}
                         onItemClickPath={(item) => `/post/${item.pk}`}
                         getMediaTypeIcon={(item) => getMediaTypeIconForItem(item)}
                         getMediaDurationDisplay={(item) => getMediaDurationDisplayForItem(item)}
@@ -456,9 +472,10 @@ export function TagDetailPage({ app }: { app: App }) {
                     <PreviewGrid
                         title="Collections"
                         items={collections}
-                        searchLink={`/collections?query=${encodeURIComponent(`\`${tag.tag_name}\``)}`}
+                        searchLink={`/collections?${tagSearch}`}
                         onItemClickPath={(item) => `/collection/${item.pk}`}
                         getMediaTypeIcon={(_item) => faFolderOpen}
+                        stripQueryParamsOnItemClick
                     />
                 )}
             </div>

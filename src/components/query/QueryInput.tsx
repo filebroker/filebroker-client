@@ -6,14 +6,29 @@ import { replaceStringRange } from "../../Util";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCircleNotch } from "@fortawesome/free-solid-svg-icons";
 import "./QueryInput.css";
-import { Autocomplete, Box, ClickAwayListener, IconButton, InputAdornment } from "@mui/material";
+import {
+    Autocomplete,
+    Badge,
+    Box,
+    Chip,
+    ClickAwayListener,
+    IconButton,
+    InputAdornment,
+    Popover,
+    Tooltip,
+    useMediaQuery,
+} from "@mui/material";
 import { StyledTextField } from "../../index";
-import { useLocation, useNavigate } from "react-router-dom";
+import { matchPath, useLocation, useNavigate } from "react-router-dom";
 import { AutocompleteRenderInputParams } from "@mui/material/Autocomplete";
 import SearchIcon from "@mui/icons-material/Search";
+import FilterAltIcon from "@mui/icons-material/FilterAlt";
 import {
     AccessFilter,
     compileQueryDefinition,
+    getContextConstriction,
+    getSelectedConstriction,
+    NamedConstriction,
     parseQueryDefinition,
     QueryDefinition,
     QueryMode,
@@ -24,8 +39,101 @@ import App from "../../App";
 import { QueryComposer } from "./QueryComposer";
 import { QueryPopover, QuerySuggestion, useQuerySuggestions } from "./QueryPopover";
 import { AccessFilterSelect } from "./AccessFilterSelect";
+import { ContextConstrictionChip } from "./ContextConstrictionChip";
 
 let scheduledAnalyzeQueryRequest: NodeJS.Timeout | null = null;
+
+function CompactConstrictions({ items, onOpen }: { items: NamedConstriction[]; onOpen: () => void }) {
+    const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
+
+    return (
+        <>
+            <IconButton
+                type="button"
+                size="small"
+                aria-label={`Active filters: ${items.map((item) => item.name).join(", ")}`}
+                aria-haspopup="dialog"
+                aria-expanded={Boolean(anchor)}
+                onClick={(event) => {
+                    onOpen();
+                    setAnchor(event.currentTarget);
+                }}
+                sx={{ mr: 0.75 }}
+            >
+                <Badge badgeContent={items.length} color="secondary">
+                    <FilterAltIcon fontSize="small" />
+                </Badge>
+            </IconButton>
+            <Popover
+                open={Boolean(anchor)}
+                anchorEl={anchor}
+                onClose={() => setAnchor(null)}
+                anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+                transformOrigin={{ vertical: "top", horizontal: "right" }}
+            >
+                <Box
+                    role="dialog"
+                    aria-label="Active filters"
+                    sx={{ p: 1.5, display: "grid", gap: 1, maxWidth: "min(320px, 85vw)", overflowWrap: "anywhere" }}
+                >
+                    {items.map((item, index) => (
+                        <Box key={index}>
+                            <Box sx={{ fontWeight: 600 }}>{item.name}</Box>
+                            <Box component="code" sx={{ color: "text.secondary", whiteSpace: "pre-wrap" }}>
+                                {item.condition}
+                            </Box>
+                        </Box>
+                    ))}
+                </Box>
+            </Popover>
+        </>
+    );
+}
+
+function PostConstrictions({
+    params,
+    compact,
+    hasQuery,
+    onOpen,
+}: {
+    params: URLSearchParams;
+    compact: boolean;
+    hasQuery: boolean;
+    onOpen: () => void;
+}) {
+    const context = getContextConstriction(params);
+    const selected = getSelectedConstriction(params);
+
+    if (!context && !selected) {
+        return null;
+    }
+
+    if (compact && (hasQuery || (context && selected))) {
+        const items = [context, selected].filter((item): item is NamedConstriction => item !== null);
+        return <CompactConstrictions items={items} onOpen={onOpen} />;
+    }
+
+    return (
+        <Box
+            sx={{
+                display: "flex",
+                alignItems: "center",
+                gap: 0.5,
+                minWidth: 0,
+                maxWidth: "50%",
+                mr: 0.5,
+                "& .MuiChip-root": { minWidth: "min(40%, 56px)" },
+            }}
+        >
+            {context && <ContextConstrictionChip context={context} size="small" />}
+            {selected && (
+                <Tooltip title={`${selected.name}: ${selected.condition}`}>
+                    <Chip label={selected.name} color="secondary" size="small" tabIndex={0} />
+                </Tooltip>
+            )}
+        </Box>
+    );
+}
 
 export function GlobalQueryInput({
     app,
@@ -147,10 +255,24 @@ export function GlobalQueryInput({
 
     const params = new URLSearchParams(location.search);
     const accessParam = params.get("access_filter");
+    const isPostDetail = matchPath("/post/:id", pathName) || matchPath("/collection/:collection_id/post/:id", pathName);
+    const narrow = useMediaQuery("(max-width: 599px)");
+    const compact = narrow && Boolean(isPostDetail);
+    const hasQuery =
+        definition.mode === "simple"
+            ? definition.tags.length > 0 || definition.text.length > 0
+            : definition.query.length > 0;
 
-    const hasSearchContext = ["query", "mode", "tag", "text", "sort", "constriction", "page"].some((key) =>
-        params.has(key)
-    );
+    const hasSearchContext = [
+        "query",
+        "mode",
+        "tag",
+        "text",
+        "sort",
+        "constriction",
+        "context_constriction",
+        "page",
+    ].some((key) => params.has(key));
 
     const preferredAccessFilter: AccessFilter = app.isLoggedIn()
         ? (app.getUserPreferences()?.default_access_filter ?? "all")
@@ -385,7 +507,7 @@ export function GlobalQueryInput({
 
     return (
         <form
-            style={{ width: "100%" }}
+            style={{ width: "100%", minWidth: 0 }}
             onSubmit={(e) => {
                 e.preventDefault();
                 submitQuery();
@@ -428,6 +550,18 @@ export function GlobalQueryInput({
                             onKeyDown={handleInputKeyDown}
                             inputRef={inputRef}
                             placeholder={placeholder}
+                            compact={compact}
+                            singleLine={Boolean(isPostDetail)}
+                            endAdornment={
+                                isPostDetail && (
+                                    <PostConstrictions
+                                        params={params}
+                                        compact={compact}
+                                        hasQuery={hasQuery}
+                                        onOpen={() => setPopoverOpen(false)}
+                                    />
+                                )
+                            }
                             autoFocus={autoFocus}
                             popoverAnchorRef={popoverAnchorRef}
                         />

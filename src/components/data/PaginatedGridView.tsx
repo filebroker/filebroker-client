@@ -19,7 +19,7 @@ import { getApiUrl, getPublicBasePath } from "../../http-common";
 import { LazyLoadImage } from "react-lazy-load-image-component";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowUpRightFromSquare, faEllipsisVertical } from "@fortawesome/free-solid-svg-icons";
-import { Link, NavLink, useLocation } from "react-router-dom";
+import { Link, NavLink, parsePath, useLocation } from "react-router-dom";
 import { User } from "../../App";
 import "./PaginatedGridView.css";
 import { ReactNode, useState } from "react";
@@ -447,6 +447,7 @@ export function PreviewGrid({
     title,
     searchLink,
     onItemClickPath,
+    stripQueryParamsOnItemClick = false,
     getMediaTypeIcon = undefined,
     getMediaDurationDisplay = undefined,
 }: {
@@ -454,9 +455,11 @@ export function PreviewGrid({
     title: string;
     searchLink: string;
     onItemClickPath: (item: PaginatedGridViewItem) => string;
+    stripQueryParamsOnItemClick?: boolean;
     getMediaTypeIcon?: ((item: PaginatedGridViewItem) => IconDefinition | undefined) | undefined;
     getMediaDurationDisplay?: ((item: PaginatedGridViewItem) => string | undefined) | undefined;
 }) {
+    const { search } = parsePath(searchLink);
     return (
         <Paper elevation={2} className="post-preview-container">
             <h3 className="preview-title">
@@ -494,6 +497,7 @@ export function PreviewGrid({
                                 component={Link}
                                 to={{
                                     pathname: onItemClickPath(item),
+                                    search: stripQueryParamsOnItemClick ? undefined : search,
                                 }}
                                 className="paginated_grid_view_item_button"
                                 key={"link_" + item.pk}

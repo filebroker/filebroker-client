@@ -87,6 +87,7 @@ export default function NavBar({ app }: { app: App }) {
                 <Box
                     sx={{
                         flex: "1",
+                        minWidth: 0,
                         display: app.isDesktop() ? "none" : "flex",
                         justifyContent: "space-between",
                         alignContent: "center",
@@ -265,6 +266,7 @@ export default function NavBar({ app }: { app: App }) {
                     <Box
                         sx={{
                             flex: "1",
+                            minWidth: 0,
                             display: "flex",
                             justifyContent: "center",
                         }}

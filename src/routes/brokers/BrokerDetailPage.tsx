@@ -59,6 +59,7 @@ import {
 } from "../../components/data/PaginatedGridView";
 import LockIcon from "@mui/icons-material/Lock";
 import LockOpenIcon from "@mui/icons-material/LockOpen";
+import { setContextConstriction } from "../../QueryState";
 
 interface VerifyBucketConnectionResponse {
     is_valid: boolean;
@@ -641,6 +642,13 @@ export function BrokerDetailPage({ app }: { app: App }) {
             loadPosts();
         }
     }, [broker]);
+
+    const brokerSearch = broker
+        ? setContextConstriction(new URLSearchParams(), {
+              name: `Broker: ${broker.name}`,
+              condition: `@broker=${broker.pk}`,
+          }).toString()
+        : "";
 
     return (
         <div id="BrokerDetailPage" className="full-page-component">
@@ -1607,7 +1615,7 @@ export function BrokerDetailPage({ app }: { app: App }) {
                     <PreviewGrid
                         title="Uploaded Posts"
                         items={posts}
-                        searchLink={`/posts?query=${encodeURIComponent(`@broker=${broker.pk}`)}`}
+                        searchLink={`/posts?${brokerSearch}`}
                         onItemClickPath={(item) => `/post/${item.pk}`}
                         getMediaTypeIcon={(item) => getMediaTypeIconForItem(item)}
                         getMediaDurationDisplay={(item) => getMediaDurationDisplayForItem(item)}

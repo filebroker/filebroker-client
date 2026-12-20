@@ -20,6 +20,11 @@ export type AccessFilter = "all" | "shared" | "own";
 
 export type StoredQueryScope = "post" | "collection" | "collection_item" | "user_group";
 
+export interface NamedConstriction {
+    name: string;
+    condition: string;
+}
+
 export interface StoredConstriction {
     pk: number;
     fk_user: number | null;
@@ -93,8 +98,7 @@ export function serializeQueryDefinition(
     QUERY_PARAMETER_NAMES.forEach((name) => params.delete(name));
     params.delete("page");
 
-    // Deliberately preserve constriction, constriction_name and
-    // access_filter when changing the query definition.
+    // Deliberately preserve constrictions, context constrictions and access_filter when changing the query definition.
 
     if (definition.mode === "advanced") {
         params.set("query", definition.query);
@@ -206,7 +210,7 @@ export function resolveSelectedConstriction(
  */
 export function setSelectedConstriction(
     existingParams: URLSearchParams,
-    constriction: { name: string; condition: string } | null
+    constriction: NamedConstriction | null
 ): URLSearchParams {
     const params = new URLSearchParams(existingParams);
 
@@ -216,6 +220,50 @@ export function setSelectedConstriction(
     } else {
         params.delete("constriction");
         params.delete("constriction_name");
+    }
+
+    params.delete("page");
+
+    return params;
+}
+
+function getNamedConstriction(
+    params: URLSearchParams,
+    key: "constriction" | "context_constriction",
+    fallbackName: string
+): NamedConstriction | null {
+    const condition = params.get(key);
+
+    if (!condition?.trim()) {
+        return null;
+    }
+
+    return {
+        name: params.get(`${key}_name`) || fallbackName,
+        condition,
+    };
+}
+
+export function getSelectedConstriction(params: URLSearchParams): NamedConstriction | null {
+    return getNamedConstriction(params, "constriction", "Custom");
+}
+
+export function getContextConstriction(params: URLSearchParams): NamedConstriction | null {
+    return getNamedConstriction(params, "context_constriction", "Context");
+}
+
+export function setContextConstriction(
+    existingParams: URLSearchParams,
+    constriction: NamedConstriction | null
+): URLSearchParams {
+    const params = new URLSearchParams(existingParams);
+
+    if (constriction) {
+        params.set("context_constriction", constriction.condition);
+        params.set("context_constriction_name", constriction.name);
+    } else {
+        params.delete("context_constriction");
+        params.delete("context_constriction_name");
     }
 
     params.delete("page");
@@ -234,13 +282,33 @@ export function toBackendQueryParams(browserParams: URLSearchParams): URLSearchP
 
     QUERY_PARAMETER_NAMES.forEach((name) => params.delete(name));
 
-    // Frontend-only label used to identify the selected chip.
+    const constriction = compileConstriction(params);
+
     params.delete("constriction_name");
+    params.delete("context_constriction");
+    params.delete("context_constriction_name");
+
+    if (constriction) {
+        params.set("constriction", constriction);
+    } else {
+        params.delete("constriction");
+    }
 
     params.set("query", compileQueryDefinition(definition));
 
-    // Existing backend parameters such as constriction, access_filter, page and limit remain untouched.
     return params;
+}
+
+export function compileConstriction(params: URLSearchParams): string {
+    const constriction = [params.get("constriction"), getContextConstriction(params)?.condition]
+        .filter((condition) => condition?.trim())
+        .join("\n");
+
+    if (Array.from(constriction).length > 1024) {
+        throw new Error("Combined constriction exceeds 1024 characters");
+    }
+
+    return constriction;
 }
 
 export interface PostQuerySelection {
@@ -257,7 +325,7 @@ export function getPostQuerySelection(browserParams: URLSearchParams): PostQuery
             ? definition.tags.length > 0 || definition.text.trim().length > 0
             : definition.query.trim().length > 0;
 
-    if (!hasSearch) {
+    if (!hasSearch && !getContextConstriction(browserParams)) {
         return null;
     }
 
@@ -267,8 +335,10 @@ export function getPostQuerySelection(browserParams: URLSearchParams): PostQuery
     const access_filter: AccessFilter | undefined =
         accessParam === "shared" || accessParam === "own" ? accessParam : undefined;
 
+    const query = params.get("query") ?? "";
+
     return {
-        query: params.get("query") ?? "",
+        query: query.trim() ? query : "true",
         constriction: params.get("constriction") || undefined,
         access_filter,
     };

@@ -11,8 +11,12 @@ import {
     StoredQueryScope,
     resolveSelectedConstriction,
     setSelectedConstriction,
+    getContextConstriction,
+    setContextConstriction,
+    compileConstriction,
 } from "../../QueryState";
 import { ManageConstrictionsModal } from "./ManageConstrictionsModals";
+import { ContextConstrictionChip } from "./ContextConstrictionChip";
 
 interface ConstrictionPillRowProps {
     app: App;
@@ -72,14 +76,23 @@ export function ConstrictionPillRow({ app, scope }: ConstrictionPillRowProps) {
         };
     }, [app, scope, userPk]);
 
-    const selected = resolveSelectedConstriction(new URLSearchParams(location.search), constrictions);
+    const params = new URLSearchParams(location.search);
+    const selected = resolveSelectedConstriction(params, constrictions);
+    const context = getContextConstriction(params);
 
     const selectConstriction = (constriction: StoredConstriction | null) => {
-        const params = setSelectedConstriction(new URLSearchParams(location.search), constriction);
+        const nextParams = setSelectedConstriction(params, constriction);
+
+        try {
+            compileConstriction(nextParams);
+        } catch (e) {
+            app.openModal("Invalid constriction", <div>{e instanceof Error ? e.message : String(e)}</div>);
+            return;
+        }
 
         navigate({
             pathname: location.pathname,
-            search: params.toString(),
+            search: nextParams.toString(),
         });
     };
 
@@ -124,6 +137,15 @@ export function ConstrictionPillRow({ app, scope }: ConstrictionPillRowProps) {
         }
     };
 
+    const clearContextConstriction = () => {
+        const params = setContextConstriction(new URLSearchParams(location.search), null);
+
+        navigate({
+            pathname: location.pathname,
+            search: params.toString(),
+        });
+    };
+
     return (
         <Box
             sx={{
@@ -146,6 +168,10 @@ export function ConstrictionPillRow({ app, scope }: ConstrictionPillRowProps) {
                     gap: 0.75,
                 }}
             >
+                {context && (
+                    <ContextConstrictionChip context={context} onDelete={clearContextConstriction} sx={{ mr: 0.75 }} />
+                )}
+
                 <Chip
                     label="All"
                     clickable

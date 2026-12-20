@@ -111,6 +111,9 @@ interface QueryComposerProps {
     onKeyDown: React.KeyboardEventHandler<HTMLInputElement | HTMLTextAreaElement>;
     inputRef: React.Ref<HTMLInputElement>;
     placeholder: string;
+    endAdornment?: React.ReactNode;
+    compact?: boolean;
+    singleLine?: boolean;
     autoFocus?: boolean;
     showSort?: boolean;
     isLoading?: boolean;
@@ -127,6 +130,9 @@ export function QueryComposer({
     onKeyDown,
     inputRef,
     placeholder,
+    endAdornment,
+    compact = false,
+    singleLine = compact,
     autoFocus = false,
     showSort = true,
     isLoading = false,
@@ -316,7 +322,7 @@ export function QueryComposer({
                         display: "flex",
                         alignItems: "center",
                         alignContent: "center",
-                        flexWrap: "wrap",
+                        flexWrap: singleLine ? "nowrap" : "wrap",
                         flex: 1,
                         minWidth: 0,
                         gap: 0.5,
@@ -324,28 +330,46 @@ export function QueryComposer({
                         py: 0.5,
                     }}
                 >
-                    {simple?.tags.map((tag, index) => (
-                        <Chip
-                            key={`${tag}-${index}`}
-                            label={tag}
-                            onDelete={() => removeTag(index)}
-                            color="secondary"
-                            variant="outlined"
-                            sx={{
-                                maxWidth: "100%",
-                                "& .MuiChip-label": {
-                                    overflow: "hidden",
-                                    textOverflow: "ellipsis",
-                                },
-                            }}
-                        />
-                    ))}
+                    {simple && simple.tags.length > 0 && (
+                        <Box
+                            sx={
+                                singleLine
+                                    ? {
+                                          display: "flex",
+                                          gap: 0.5,
+                                          minWidth: 0,
+                                          overflowX: "auto",
+                                          scrollbarWidth: "none",
+                                      }
+                                    : { display: "contents" }
+                            }
+                        >
+                            {simple.tags.map((tag, index) => (
+                                <Chip
+                                    key={`${tag}-${index}`}
+                                    label={tag}
+                                    onDelete={() => removeTag(index)}
+                                    color="secondary"
+                                    variant="outlined"
+                                    size={compact ? "small" : "medium"}
+                                    sx={{
+                                        flexShrink: singleLine ? 0 : 1,
+                                        maxWidth: "100%",
+                                        "& .MuiChip-label": {
+                                            overflow: "hidden",
+                                            textOverflow: "ellipsis",
+                                        },
+                                    }}
+                                />
+                            ))}
+                        </Box>
+                    )}
 
                     <InputBase
                         inputRef={inputRef}
                         autoFocus={autoFocus}
                         value={inputValue}
-                        placeholder={placeholder}
+                        placeholder={compact && simple?.tags.length ? "" : placeholder}
                         fullWidth={false}
                         onFocus={onFocus}
                         disabled={isLoading}
@@ -375,8 +399,11 @@ export function QueryComposer({
                             "aria-label": "Search query",
                         }}
                         sx={{
-                            flex: "1 1 130px",
-                            minWidth: 90,
+                            flex: singleLine ? "1 0 0" : "1 1 130px",
+                            minWidth: compact ? "min(44px, 100%)" : "min(90px, 100%)",
+                            ...(compact && {
+                                "&:focus-within": { minWidth: "min(110px, 65%)" },
+                            }),
                             fontSize: "0.875rem",
                             "& input": {
                                 width: "100%",
@@ -386,6 +413,8 @@ export function QueryComposer({
                         }}
                     />
                 </Box>
+
+                {endAdornment}
 
                 <Tooltip title="Search">
                     <span>

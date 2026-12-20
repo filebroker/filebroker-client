@@ -84,6 +84,7 @@ import {
     getMediaTypeIconForItem,
     PreviewGrid,
 } from "../../components/data/PaginatedGridView";
+import { setContextConstriction } from "../../QueryState";
 
 export interface GetUserGroupMembersResponse {
     total_count: number;
@@ -449,6 +450,13 @@ export function GroupDetailPage({ app }: { app: App }) {
         icon: icon,
         color: color,
     });
+
+    const groupSearch = group
+        ? setContextConstriction(new URLSearchParams(), {
+              name: `Group: ${group.name}`,
+              condition: `.shared_with_group(${group.pk})`,
+          }).toString()
+        : "";
 
     return (
         <div id="GroupDetailPage" className="full-page-component">
@@ -1517,7 +1525,7 @@ export function GroupDetailPage({ app }: { app: App }) {
                     <PreviewGrid
                         title="Posts"
                         items={posts}
-                        searchLink={`/posts?query=${encodeURIComponent(`.shared_with_group(${group.pk})`)}`}
+                        searchLink={`/posts?${groupSearch}`}
                         onItemClickPath={(item) => `/post/${item.pk}`}
                         getMediaTypeIcon={(item) => getMediaTypeIconForItem(item)}
                         getMediaDurationDisplay={(item) => getMediaDurationDisplayForItem(item)}
@@ -1527,9 +1535,10 @@ export function GroupDetailPage({ app }: { app: App }) {
                     <PreviewGrid
                         title="Collections"
                         items={collections}
-                        searchLink={`/collections?query=${encodeURIComponent(`.shared_with_group(${group.pk})`)}`}
+                        searchLink={`/collections?${groupSearch}`}
                         onItemClickPath={(item) => `/collection/${item.pk}`}
                         getMediaTypeIcon={(_item) => faFolderOpen}
+                        stripQueryParamsOnItemClick
                     />
                 )}
             </div>
