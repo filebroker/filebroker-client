@@ -8,7 +8,7 @@ import {
     getMediaTypeIconForItem,
     PaginatedGridView,
 } from "../../components/data/PaginatedGridView";
-import { PostQueryObject, performSearchQuery, extractQueryFromSearch } from "../../Search";
+import { PostQueryObject, performSearchQuery, formatSearchTitle } from "../../Search";
 import { AddToCollectionDialogue } from "../../components/dialogs/AddToCollectionDialogue";
 import { ActionModal } from "../../components/dialogs/ActionModal";
 import { DeletePostsResponse, PostDetailed } from "../../Model";
@@ -36,7 +36,6 @@ function PostSearch({ app }: PostSearchProps) {
     const [modCount, setModCount] = useState(0);
     const location = useLocation();
     const search = location.search;
-    const query = extractQueryFromSearch(search);
     const navigate = useNavigate();
     const { enqueueSnackbar } = useSnackbar();
 
@@ -88,7 +87,7 @@ function PostSearch({ app }: PostSearchProps) {
 
     return (
         <div id="PostSearch">
-            <PageTitle title={query ? `Posts: ${query}` : "Posts"} />
+            <PageTitle title={formatSearchTitle("Posts", search)} />
             <PaginatedGridView
                 itemsProperty={posts}
                 onItemClickPath={(post) => "/post/" + post.pk}

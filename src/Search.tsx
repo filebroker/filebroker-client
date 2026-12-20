@@ -3,11 +3,34 @@ import App, { ModalContent } from "./App";
 import http from "./http-common";
 import { S3Object, S3ObjectMetadata, UserPublic } from "./Model";
 import { JSX } from "react";
-import { toBackendQueryParams } from "./QueryState";
+import {
+    getContextConstriction,
+    getSelectedConstriction,
+    parseQueryDefinition,
+    toBackendQueryParams,
+} from "./QueryState";
 
-export function extractQueryFromSearch(search: string): string {
-    const searchParams = new URLSearchParams(search);
-    return searchParams.get("query") ?? "";
+export function formatSearchTitle(page: "Posts" | "Collections", search: string): string {
+    const params = new URLSearchParams(search);
+    const definition = parseQueryDefinition(params);
+
+    let query: string;
+    if (definition.mode === "simple") {
+        const tags = definition.tags
+            .map((tag) => tag.trim())
+            .filter(Boolean)
+            .map((tag) => `[${tag}]`);
+
+        query = [definition.text.trim(), ...tags].filter(Boolean).join(" ");
+    } else {
+        query = definition.query.trim();
+    }
+
+    const summary = [query, getContextConstriction(params)?.name, getSelectedConstriction(params)?.name]
+        .filter(Boolean)
+        .join(" · ");
+
+    return summary ? `${summary} | ${page}` : page;
 }
 
 export function extractConstrictionFromSearch(search: string): string {
