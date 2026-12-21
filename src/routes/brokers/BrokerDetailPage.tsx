@@ -18,6 +18,7 @@ import React, { useEffect, useRef, useState } from "react";
 import {
     Broker,
     BrokerAccess,
+    BrokerAuditAction,
     BrokerAuditLogInnerJoined,
     BrokerDetailed,
     isBrokerDetailed,
@@ -88,6 +89,18 @@ interface GetBrokerAuditLogsResponse {
     total_count: number;
     audit_logs: BrokerAuditLogInnerJoined[];
 }
+
+const auditActionLabels: Record<BrokerAuditAction, string> = {
+    edit: "Broker edited",
+    bucket_connection_edit: "Bucket connection edited",
+    access_granted: "Access granted",
+    access_revoked: "Access revoked",
+    access_quota_edit: "Quota changed",
+    access_admin_promote: "Promoted to admin",
+    access_admin_demote: "Demoted from admin",
+    disable_uploads: "Uploads disabled",
+    enable_uploads: "Uploads enabled",
+};
 
 const gibToBytes = (gib: number): number => Math.floor(gib * 1024 ** 3);
 
@@ -1567,7 +1580,7 @@ export function BrokerDetailPage({ app }: { app: App }) {
                                             {
                                                 id: "action",
                                                 name: "Action",
-                                                renderCellValue: (log) => log.action,
+                                                renderCellValue: (log) => auditActionLabels[log.action] ?? log.action,
                                             },
                                             {
                                                 id: "target_group",

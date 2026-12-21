@@ -6,6 +6,7 @@ import {
     BrokerAccessInnerJoined,
     sortTagUsages,
     Tag,
+    UserGroupAuditAction,
     UserGroupAuditLogInnerJoined,
     UserGroupDetailed,
     UserGroupInviteDetailed,
@@ -95,6 +96,20 @@ export interface GetUserGroupAuditLogsResponse {
     total_count: number;
     audit_logs: UserGroupAuditLogInnerJoined[];
 }
+
+const auditActionLabels: Record<UserGroupAuditAction, string> = {
+    edit: "Group edited",
+    join: "Member joined",
+    invite: "Invite created",
+    revoke_invite: "Invite revoked",
+    leave: "Member left",
+    kick: "Member kicked",
+    ban: "Member banned",
+    unban: "Member unbanned",
+    admin_promote: "Promoted to admin",
+    admin_demote: "Demoted from admin",
+    avatar_change: "Avatar changed",
+};
 
 export interface GetUserGroupInvitesResponse {
     total_count: number;
@@ -1347,7 +1362,8 @@ export function GroupDetailPage({ app }: { app: App }) {
                                                 {
                                                     id: "action",
                                                     name: "Action",
-                                                    renderCellValue: (log) => log.action,
+                                                    renderCellValue: (log) =>
+                                                        auditActionLabels[log.action] ?? log.action,
                                                 },
                                                 {
                                                     id: "target_user",

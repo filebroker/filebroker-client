@@ -233,6 +233,8 @@ export class PostCollectionDetailed {
     }
 }
 
+export type ObjectType = "original" | "thumbnail" | "hls_playlist" | "hls_segment" | "avatar";
+
 export class S3Object {
     object_key: string;
     sha256_hash: string | null;
@@ -252,6 +254,7 @@ export class S3Object {
     thumbnail_disabled: boolean;
     metadata_locked_at: string | null;
     metadata_fail_count: number | null;
+    object_type: ObjectType;
 
     constructor(
         object_key: string,
@@ -271,7 +274,8 @@ export class S3Object {
         thumbnail_fail_count: number | null,
         thumbnail_disabled: boolean,
         metadata_locked_at: string | null,
-        metadata_fail_count: number | null
+        metadata_fail_count: number | null,
+        object_type: ObjectType
     ) {
         this.object_key = object_key;
         this.sha256_hash = sha256_hash;
@@ -291,6 +295,7 @@ export class S3Object {
         this.thumbnail_disabled = thumbnail_disabled;
         this.metadata_locked_at = metadata_locked_at;
         this.metadata_fail_count = metadata_fail_count;
+        this.object_type = object_type;
     }
 }
 
@@ -461,15 +466,15 @@ export function isBrokerDetailed(broker: Broker | BrokerDetailed | null): broker
 }
 
 export type BrokerAuditAction =
-    | "Edit"
-    | "BucketConnectionEdit"
-    | "AccessGranted"
-    | "AccessRevoked"
-    | "AccessQuotaEdit"
-    | "AccessAdminPromote"
-    | "AccessAdminDemote"
-    | "DisableUploads"
-    | "EnableUploads";
+    | "edit"
+    | "bucket_connection_edit"
+    | "access_granted"
+    | "access_revoked"
+    | "access_quota_edit"
+    | "access_admin_promote"
+    | "access_admin_demote"
+    | "disable_uploads"
+    | "enable_uploads";
 
 export interface BrokerAuditLogInnerJoined {
     pk: number;
@@ -875,17 +880,17 @@ export class UserGroupInviteDetailed {
 }
 
 export type UserGroupAuditAction =
-    | "Edit"
-    | "Join"
-    | "Invite"
-    | "RevokeInvite"
-    | "Leave"
-    | "Kick"
-    | "Ban"
-    | "Unban"
-    | "AdminPromote"
-    | "AdminDemote"
-    | "AvatarChange";
+    | "edit"
+    | "join"
+    | "invite"
+    | "revoke_invite"
+    | "leave"
+    | "kick"
+    | "ban"
+    | "unban"
+    | "admin_promote"
+    | "admin_demote"
+    | "avatar_change";
 
 export class UserGroupAuditLogInnerJoined {
     pk: number;
