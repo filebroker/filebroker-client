@@ -525,61 +525,6 @@ function Post({ app }: PostProps) {
                         <FontAwesomeSvgIcon fontSize="inherit" icon={faPlus} />
                     </Button>
                 )}
-                {post.is_deletable && (
-                    <Button
-                        onClick={() =>
-                            app.openModal("Delete post", (modal) => (
-                                <ActionModal
-                                    modalContent={modal}
-                                    text={post.title ? `Delete post '${post.title}'` : `Delete 1 post`}
-                                    actions={[
-                                        {
-                                            name: "Ok",
-                                            fn: async () => {
-                                                const loadingModal = app.openLoadingModal();
-                                                try {
-                                                    const config = await app.getAuthorization(location, navigate);
-                                                    const result = await http.post<DeletePostsResponse>(
-                                                        "/delete-posts",
-                                                        {
-                                                            post_pks: [post.pk],
-                                                            inaccessible_post_mode: "skip",
-                                                            delete_unreferenced_objects: true,
-                                                        },
-                                                        config
-                                                    );
-
-                                                    loadingModal.close();
-                                                    navigate({
-                                                        pathname: collection_id
-                                                            ? "/collection/" + collection_id
-                                                            : "/posts",
-                                                        search: search,
-                                                    });
-
-                                                    enqueueSnackbar({
-                                                        message: `Deleted ${result.data.deleted_posts.length} post${result.data.deleted_posts.length !== 1 ? "s" : ""}`,
-                                                        variant: "success",
-                                                    });
-                                                    return result.data;
-                                                } catch (e) {
-                                                    console.error(e);
-                                                    loadingModal.close();
-                                                    enqueueSnackbar({
-                                                        message: "Failed to delete post",
-                                                        variant: "error",
-                                                    });
-                                                }
-                                            },
-                                        },
-                                    ]}
-                                />
-                            ))
-                        }
-                    >
-                        <FontAwesomeSvgIcon fontSize="inherit" icon={faTrash} />
-                    </Button>
-                )}
                 {post?.s3_object && (
                     <Button
                         onClick={() =>
@@ -810,6 +755,65 @@ function Post({ app }: PostProps) {
                             >
                                 History
                             </Button>
+                            {post.is_deletable && (
+                                <Button
+                                    startIcon={<FontAwesomeSvgIcon fontSize="inherit" icon={faTrash} />}
+                                    onClick={() =>
+                                        app.openModal("Delete post", (modal) => (
+                                            <ActionModal
+                                                modalContent={modal}
+                                                text={post.title ? `Delete post '${post.title}'` : `Delete 1 post`}
+                                                actions={[
+                                                    {
+                                                        name: "Ok",
+                                                        fn: async () => {
+                                                            const loadingModal = app.openLoadingModal();
+                                                            try {
+                                                                const config = await app.getAuthorization(
+                                                                    location,
+                                                                    navigate
+                                                                );
+                                                                const result = await http.post<DeletePostsResponse>(
+                                                                    "/delete-posts",
+                                                                    {
+                                                                        post_pks: [post.pk],
+                                                                        inaccessible_post_mode: "skip",
+                                                                        delete_unreferenced_objects: true,
+                                                                    },
+                                                                    config
+                                                                );
+
+                                                                loadingModal.close();
+                                                                navigate({
+                                                                    pathname: collection_id
+                                                                        ? "/collection/" + collection_id
+                                                                        : "/posts",
+                                                                    search: search,
+                                                                });
+
+                                                                enqueueSnackbar({
+                                                                    message: `Deleted ${result.data.deleted_posts.length} post${result.data.deleted_posts.length !== 1 ? "s" : ""}`,
+                                                                    variant: "success",
+                                                                });
+                                                                return result.data;
+                                                            } catch (e) {
+                                                                console.error(e);
+                                                                loadingModal.close();
+                                                                enqueueSnackbar({
+                                                                    message: "Failed to delete post",
+                                                                    variant: "error",
+                                                                });
+                                                            }
+                                                        },
+                                                    },
+                                                ]}
+                                            />
+                                        ))
+                                    }
+                                >
+                                    Delete
+                                </Button>
+                            )}
                         </div>
                     )
                 )}
