@@ -39,7 +39,7 @@ import {
     faXmark,
 } from "@fortawesome/free-solid-svg-icons";
 import { faFloppyDisk } from "@fortawesome/free-regular-svg-icons";
-import { PageTitle, ReadOnlyTextField, StyledAutocomplete, StyledTextField } from "../../index";
+import { PageTitle, StyledAutocomplete, StyledTextField } from "../../index";
 import StorageIcon from "@mui/icons-material/Storage";
 import { FontAwesomeSvgIcon } from "../../components/layout/FontAwesomeSvgIcon";
 import { enqueueSnackbar } from "notistack";
@@ -239,11 +239,7 @@ export function BrokerAccessCreator({
                                         },
                                     }}
                                 />
-                                <Tooltip
-                                    title="BEWARE: Granting admin privileges means that admins of the selected groups will be able to view broker credentials, edit broker details and bucket configuration and grant access to other groups and users."
-                                    placement="right"
-                                    arrow
-                                >
+                                <Tooltip title={getBrokerAdminWarning("group")} placement="right" arrow>
                                     <FontAwesomeIcon icon={faTriangleExclamation} />
                                 </Tooltip>
                             </div>
@@ -305,11 +301,7 @@ export function BrokerAccessCreator({
                                         },
                                     }}
                                 />
-                                <Tooltip
-                                    title="BEWARE: Granting admin privileges means that the selected user will be able to view broker credentials, edit broker details and bucket configuration and grant access to other groups and users."
-                                    placement="right"
-                                    arrow
-                                >
+                                <Tooltip title={getBrokerAdminWarning("user")} placement="right" arrow>
                                     <FontAwesomeIcon icon={faTriangleExclamation} />
                                 </Tooltip>
                             </div>
@@ -1120,34 +1112,62 @@ export function BrokerDetailPage({ app }: { app: App }) {
                     )}
                     {broker && (
                         <>
-                            <div
-                                style={{
+                            <Box
+                                component="dl"
+                                sx={{
                                     display: "flex",
-                                    flexDirection: "row",
+                                    flexWrap: "wrap",
+                                    width: "min(36rem, calc(100% - 3rem))",
+                                    m: 0,
+                                    rowGap: 1,
+                                    "& > div": {
+                                        flex: "1 0 auto",
+                                        maxWidth: "100%",
+                                        borderBottom: "1px solid rgba(255, 255, 255, 0.42)",
+                                        pb: 0.5,
+                                    },
+                                    "& dt": { fontSize: "0.75rem", fontWeight: "normal" },
+                                    "& dd": { m: 0, mt: 0.5, lineHeight: 1.5, overflowWrap: "anywhere" },
+                                    "& > div:not(:last-child) dd": { pr: 2 },
                                 }}
                             >
-                                <ReadOnlyTextField
-                                    label="Your Usage"
-                                    variant="standard"
-                                    value={`${formatBytes(broker.used_quota)} (${formatBytes(broker.used_bytes)}) / ${broker.quota_bytes ? formatBytes(broker.quota_bytes) : "∞"}`}
-                                />
-                                {broker.total_used_bytes && (
-                                    <ReadOnlyTextField
-                                        label="Total Usage"
-                                        variant="standard"
-                                        value={
-                                            broker.total_quota
-                                                ? `${formatBytes(broker.total_used_bytes)} / ${formatBytes(broker.total_quota)}`
-                                                : `${formatBytes(broker.total_used_bytes)}`
-                                        }
-                                    />
+                                <div>
+                                    <dt>Your Usage</dt>
+                                    <Box component="dd" sx={{ position: "relative" }}>
+                                        {broker.is_admin && broker.quota_bytes != null && (
+                                            <Tooltip
+                                                title="Broker administrators are exempt from individual and group storage quotas. The displayed quota reflects your assigned access."
+                                                placement="top"
+                                                arrow
+                                            >
+                                                <Box
+                                                    component="span"
+                                                    role="img"
+                                                    tabIndex={0}
+                                                    sx={{ position: "absolute", right: "100%", mr: 1 }}
+                                                >
+                                                    <FontAwesomeIcon icon={faCircleInfo} />
+                                                </Box>
+                                            </Tooltip>
+                                        )}
+                                        {formatBytes(broker.used_quota)} ({formatBytes(broker.used_bytes)}) /{" "}
+                                        {broker.quota_bytes != null ? formatBytes(broker.quota_bytes) : "∞"}
+                                    </Box>
+                                </div>
+                                {broker.total_used_bytes != null && (
+                                    <div>
+                                        <dt>Total Usage</dt>
+                                        <dd>
+                                            {formatBytes(broker.total_used_bytes)}
+                                            {broker.total_quota != null && ` / ${formatBytes(broker.total_quota)}`}
+                                        </dd>
+                                    </div>
                                 )}
-                                <ReadOnlyTextField
-                                    label="Owner"
-                                    variant="standard"
-                                    value={broker.owner.display_name ?? broker.owner.user_name}
-                                />
-                            </div>
+                                <div>
+                                    <dt>Owner</dt>
+                                    <dd>{broker.owner.display_name ?? broker.owner.user_name}</dd>
+                                </div>
+                            </Box>
                             {broker.is_admin && (
                                 <div className="button-row" style={{ marginTop: "10px" }}>
                                     <Button
@@ -1359,7 +1379,7 @@ export function BrokerDetailPage({ app }: { app: App }) {
                                                         (modal) => (
                                                             <ActionModal
                                                                 modalContent={modal}
-                                                                text={`Grant admin rights to ${getBrokerAccessDisplayLabel(brokerAccess)}. BEWARE: Granting admin privileges means that the selected user or admins of the selected groups will be able to view broker credentials, edit broker details and bucket configuration and grant access to other groups and users.`}
+                                                                text={`Grant admin rights to ${getBrokerAccessDisplayLabel(brokerAccess)}? ${getBrokerAdminWarning(brokerAccess.granted_group ? "group" : "user")}`}
                                                                 actions={[
                                                                     {
                                                                         name: "Ok",
@@ -1667,6 +1687,11 @@ export function showBucketConnectionError(app: App, errorMessage: string | null 
             </div>
         </div>
     );
+}
+
+function getBrokerAdminWarning(target: "group" | "user"): string {
+    const recipients = target === "group" ? "The group's owner and administrators" : "The selected user";
+    return `${recipients} will be able to view broker credentials, edit broker details and bucket configuration, and grant access to other groups and users. Broker administrators are also exempt from storage quotas and upload restrictions.`;
 }
 
 function getBrokerAccessDisplayLabel(brokerAccess: BrokerAccessInnerJoined): string {
