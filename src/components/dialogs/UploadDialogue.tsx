@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import App, { ModalContent } from "../../App";
 import http from "../../http-common";
+import { withoutShareToken } from "../../QueryState";
 import { faCircleInfo } from "@fortawesome/free-solid-svg-icons";
 import CreateBrokerDialogue from "./CreateBrokerDialogue";
 import React from "react";
@@ -665,7 +666,7 @@ function UploadDialogue({ app, modal }: UploadDialogueProps) {
                                     <p>
                                         <Link
                                             className="standard-link"
-                                            to={`post/${postResponse.data.pk + location.search}`}
+                                            to={`post/${postResponse.data.pk + withoutShareToken(location.search)}`}
                                             onClick={() => successModal.close()}
                                         >
                                             Post

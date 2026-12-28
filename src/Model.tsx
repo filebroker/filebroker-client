@@ -24,6 +24,27 @@ export class UserPublic {
     }
 }
 
+export interface ShareLink {
+    pk: number;
+    token: string;
+    fk_post: number | null;
+    fk_post_collection: number | null;
+    fk_create_user: number;
+    creation_timestamp: string;
+    expiration_timestamp: string | null;
+    revoked: boolean;
+}
+
+export interface ShareLinkDetailed extends ShareLink {
+    create_user: UserPublic;
+    active: boolean;
+}
+
+export interface GetShareLinksResponse {
+    total_count: number;
+    share_links: ShareLinkDetailed[];
+}
+
 export class Post {
     pk: number;
     data_url: string | null;

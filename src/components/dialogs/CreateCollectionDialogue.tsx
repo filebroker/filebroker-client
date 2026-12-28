@@ -10,7 +10,7 @@ import http from "../../http-common";
 import "./CreateCollectionDialogue.css";
 import AddIcon from "@mui/icons-material/Add";
 import VisibilitySelect from "../forms/VisibilitySelect";
-import { AccessFilter, PostQuerySelection } from "../../QueryState";
+import { AccessFilter, PostQuerySelection, withoutShareToken } from "../../QueryState";
 
 export function CreateCollectionDialogue({
     postPks,
@@ -182,7 +182,7 @@ export function CreateCollectionDialogue({
                                 <p>
                                     <Link
                                         className="standard-link"
-                                        to={`collection/${response.data.pk + location.search}`}
+                                        to={`collection/${response.data.pk + withoutShareToken(location.search)}`}
                                         onClick={() => successModal.close()}
                                     >
                                         Collection

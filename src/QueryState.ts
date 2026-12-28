@@ -271,6 +271,17 @@ export function setContextConstriction(
     return params;
 }
 
+// Preserve the current search context when copying a regular URL or leaving a shared page.
+export function withoutShareToken(search: string): string {
+    const params = new URLSearchParams(search);
+    if (!params.has("share_token")) {
+        return search;
+    }
+    params.delete("share_token");
+    const query = params.toString();
+    return query ? "?" + query : "";
+}
+
 /**
  * Convert browser search parameters to parameters accepted by the Filebroker search API.
  *

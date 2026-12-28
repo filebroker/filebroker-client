@@ -30,6 +30,7 @@ import {
 } from "../../components/data/PaginatedGridView";
 import { PostCollectionItemQueryObject, performSearchQuery } from "../../Search";
 import { AddToCollectionDialogue } from "../../components/dialogs/AddToCollectionDialogue";
+import { ShareMenu } from "../../components/dialogs/ShareLinkDialogue";
 import { ActionModal } from "../../components/dialogs/ActionModal";
 import { useSnackbar } from "notistack";
 import { FileMetadataDisplay } from "../../components/media/FileMetadataDisplay";
@@ -98,7 +99,10 @@ export function PostCollection({ app }: { app: App }) {
         };
 
         const fetchAuthorized = async (config: { headers: { authorization: string } } | undefined) => {
-            let postCollection = await http.get<PostCollectionDetailed>(`/get-collection/${id}`, config);
+            const postCollection = await http.get<PostCollectionDetailed>(`/get-collection/${id}`, {
+                ...config,
+                params: { share_token: new URLSearchParams(search).get("share_token") },
+            });
             updatePostCollection(postCollection.data);
 
             if (config) {
@@ -328,9 +332,12 @@ export function PostCollection({ app }: { app: App }) {
                             }}
                         />
                     ) : (
-                        <h2 hidden={!(postCollection && postCollection.title)}>
-                            {postCollection && postCollection.title}
-                        </h2>
+                        postCollection && (
+                            <div className="post-collection-title">
+                                <h2>{postCollection.title}</h2>
+                                <ShareMenu app={app} target={{ post_collection_pk: postCollection.pk }} />
+                            </div>
+                        )
                     )}
                     {isEditMode ? (
                         <TextField

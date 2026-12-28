@@ -28,7 +28,7 @@ export function ActionModal({
                 display: "flex",
                 flexDirection: "column",
                 gap: "10px",
-                minWidth: "350px",
+                minWidth: "min(350px, 100%)",
             }}
         >
             <div id="action-modal-text">
