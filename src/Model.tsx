@@ -108,6 +108,7 @@ export class PostDetailed {
     public_edit: boolean;
     description: string | null;
     is_editable: boolean;
+    can_manage_access: boolean;
     is_deletable: boolean;
     tags: TagUsage[];
     group_access: PostGroupAccessDetailed[];
@@ -132,6 +133,7 @@ export class PostDetailed {
         public_edit: boolean,
         description: string | null,
         is_editable: boolean,
+        can_manage_access: boolean,
         is_deletable: boolean,
         tags: TagUsage[],
         group_access: PostGroupAccessDetailed[]
@@ -155,6 +157,7 @@ export class PostDetailed {
         this.public_edit = public_edit;
         this.description = description;
         this.is_editable = is_editable;
+        this.can_manage_access = can_manage_access;
         this.is_deletable = is_deletable;
         this.tags = tags;
         this.group_access = group_access;
@@ -215,6 +218,7 @@ export class PostCollectionDetailed {
     poster_object_key: string | null;
     description: string | null;
     is_editable: boolean;
+    can_manage_access: boolean;
     is_deletable: boolean;
     tags: TagUsage[];
     group_access: PostCollectionGroupAccessDetailed[];
@@ -232,6 +236,7 @@ export class PostCollectionDetailed {
         poster_object_key: string | null,
         description: string | null,
         is_editable: boolean,
+        can_manage_access: boolean,
         is_deletable: boolean,
         tags: TagUsage[],
         group_access: PostCollectionGroupAccessDetailed[]
@@ -248,6 +253,7 @@ export class PostCollectionDetailed {
         this.poster_object_key = poster_object_key;
         this.description = description;
         this.is_editable = is_editable;
+        this.can_manage_access = can_manage_access;
         this.is_deletable = is_deletable;
         this.tags = tags;
         this.group_access = group_access;
@@ -664,6 +670,8 @@ export class TagDetailed {
     }
 }
 
+export type UserGroupPublic = Pick<UserGroup, "pk" | "name" | "is_public">;
+
 export class UserGroup {
     pk: number;
     name: string;
@@ -1024,14 +1032,14 @@ export class PostGroupAccessDetailed {
     write: boolean;
     fk_granted_by: number;
     creation_timestamp: string;
-    granted_group: UserGroup;
+    granted_group: UserGroupPublic;
 
     constructor(
         fk_post: number,
         write: boolean,
         fk_granted_by: number,
         creation_timestamp: string,
-        granted_group: UserGroup
+        granted_group: UserGroupPublic
     ) {
         this.fk_post = fk_post;
         this.write = write;
@@ -1046,14 +1054,14 @@ export class PostCollectionGroupAccessDetailed {
     write: boolean;
     fk_granted_by: number;
     creation_timestamp: string;
-    granted_group: UserGroup;
+    granted_group: UserGroupPublic;
 
     constructor(
         fk_post_collection: number,
         write: boolean,
         fk_granted_by: number,
         creation_timestamp: string,
-        granted_group: UserGroup
+        granted_group: UserGroupPublic
     ) {
         this.fk_post_collection = fk_post_collection;
         this.write = write;

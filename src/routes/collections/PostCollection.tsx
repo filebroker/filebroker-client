@@ -8,6 +8,7 @@ import {
     sortTagUsages,
     Tag,
     UserGroup,
+    UserGroupPublic,
 } from "../../Model";
 import http from "../../http-common";
 import {
@@ -64,6 +65,7 @@ export function PostCollection({ app }: { app: App }) {
     const postsRequestId = useRef(0);
 
     const [isEditMode, setEditMode] = useState(false);
+    const canManageAccess = isEditMode && postCollection?.can_manage_access;
     const [tags, setTags] = useState<(string | Tag)[]>([]);
     const [enteredTags, setEnteredTags] = useState<string[]>([]);
     const [selectedTags, setSelectedTags] = useState<number[]>([]);
@@ -72,7 +74,7 @@ export function PostCollection({ app }: { app: App }) {
     const [publicCollection, setPublicCollection] = useState(false);
     const [publicEdit, setPublicEdit] = useState(false);
     const [currentUserGroups, setCurrentUserGroups] = useState<UserGroup[]>([]);
-    const [selectedUserGroups, setSelectedUserGroups] = useState<UserGroup[]>([]);
+    const [selectedUserGroups, setSelectedUserGroups] = useState<UserGroupPublic[]>([]);
     const [selectedUserGroupsReadOnly, setSelectedUserGroupsReadOnly] = useState<number[]>([]);
 
     function updatePostCollection(postCollectionDetailed: PostCollectionDetailed) {
@@ -105,7 +107,7 @@ export function PostCollection({ app }: { app: App }) {
             });
             updatePostCollection(postCollection.data);
 
-            if (config) {
+            if (config && postCollection.data.can_manage_access) {
                 let currentUserGroups = await http.get<UserGroup[]>("/get-current-user-groups", config);
                 setCurrentUserGroups(currentUserGroups.data);
             }
@@ -385,7 +387,7 @@ export function PostCollection({ app }: { app: App }) {
                         <VisibilitySelect
                             isPublic={publicCollection}
                             isPublicEdit={publicEdit}
-                            readOnly={!isEditMode}
+                            readOnly={!canManageAccess}
                             setPublic={setPublicCollection}
                             setPublicEdit={setPublicEdit}
                         />
@@ -395,7 +397,7 @@ export function PostCollection({ app }: { app: App }) {
                             setSelectedUserGroups={setSelectedUserGroups}
                             selectedUserGroupsReadOnly={selectedUserGroupsReadOnly}
                             setSelectedUserGroupsReadOnly={setSelectedUserGroupsReadOnly}
-                            readOnly={!isEditMode}
+                            readOnly={!canManageAccess}
                         />
                     </div>
                     <div className="button-row">
@@ -404,16 +406,6 @@ export function PostCollection({ app }: { app: App }) {
                             startIcon={<FontAwesomeSvgIcon fontSize="inherit" icon={faFloppyDisk} />}
                             hidden={!isEditMode}
                             onClick={async () => {
-                                let groupAccess: GroupAccessDefinition[] = [];
-                                selectedUserGroups.forEach((group) =>
-                                    groupAccess.push(
-                                        new GroupAccessDefinition(
-                                            group.pk,
-                                            !selectedUserGroupsReadOnly.includes(group.pk)
-                                        )
-                                    )
-                                );
-
                                 const loadingModal = app.openLoadingModal();
                                 try {
                                     const config = await app.getAuthorization(location, navigate);
@@ -422,12 +414,20 @@ export function PostCollection({ app }: { app: App }) {
                                         {
                                             tags_overwrite: enteredTags,
                                             tag_pks_overwrite: selectedTags,
-                                            title: title,
-                                            description: description,
-                                            is_public: publicCollection,
-                                            public_edit: publicEdit,
-                                            group_access_overwrite: groupAccess,
-                                        },
+                                            title,
+                                            description,
+                                            ...(canManageAccess && {
+                                                is_public: publicCollection,
+                                                public_edit: publicEdit,
+                                                group_access_overwrite: selectedUserGroups.map(
+                                                    (group) =>
+                                                        new GroupAccessDefinition(
+                                                            group.pk,
+                                                            !selectedUserGroupsReadOnly.includes(group.pk)
+                                                        )
+                                                ),
+                                            }),
+                                        } satisfies EditPostCollectionRequest,
                                         config
                                     );
 

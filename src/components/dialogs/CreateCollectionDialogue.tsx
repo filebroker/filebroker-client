@@ -1,7 +1,7 @@
 import App, { ModalContent } from "../../App";
 import { TagCreator, TagSelector } from "../forms/TagEditor";
 import { useEffect, useState } from "react";
-import { GroupAccessDefinition, PostCollectionDetailed, UserGroup } from "../../Model";
+import { GroupAccessDefinition, PostCollectionDetailed, UserGroup, UserGroupPublic } from "../../Model";
 import { Button, IconButton, Paper, TextField } from "@mui/material";
 import { GroupSelector } from "../forms/GroupSelector";
 import EditIcon from "@mui/icons-material/Edit";
@@ -35,7 +35,7 @@ export function CreateCollectionDialogue({
     const [selectedTags, setSelectedTags] = useState<number[]>([]);
 
     const [currentUserGroups, setCurrentUserGroups] = useState<UserGroup[]>([]);
-    const [selectedUserGroups, setSelectedUserGroups] = useState<UserGroup[]>([]);
+    const [selectedUserGroups, setSelectedUserGroups] = useState<UserGroupPublic[]>([]);
     const [selectedUserGroupsReadOnly, setSelectedUserGroupsReadOnly] = useState<number[]>([]);
 
     useEffect(() => {
@@ -115,13 +115,15 @@ export function CreateCollectionDialogue({
                 <table className="fieldset-container">
                     <tbody>
                         <tr className="form-row">
-                            <VisibilitySelect
-                                isPublic={publicCollection}
-                                isPublicEdit={publicEdit}
-                                setPublic={setPublicCollection}
-                                setPublicEdit={setPublicEdit}
-                                fullWidth
-                            />
+                            <td className="form-row-full-td" colSpan={2}>
+                                <VisibilitySelect
+                                    isPublic={publicCollection}
+                                    isPublicEdit={publicEdit}
+                                    setPublic={setPublicCollection}
+                                    setPublicEdit={setPublicEdit}
+                                    fullWidth
+                                />
+                            </td>
                         </tr>
                         <tr className="form-row">
                             <td className="form-row-full-td" colSpan={2}>
@@ -133,8 +135,9 @@ export function CreateCollectionDialogue({
                                     setSelectedUserGroupsReadOnly={setSelectedUserGroupsReadOnly}
                                 />
                                 <span className="footnote">
-                                    Groups with the <EditIcon fontSize="small"></EditIcon> icon can edit the post, click
-                                    the selected group to toggle edit permissions.
+                                    New groups have read-only access. Click a group to toggle{" "}
+                                    <EditIcon fontSize="small" /> edit access, including visibility and group
+                                    permissions.
                                 </span>
                             </td>
                         </tr>

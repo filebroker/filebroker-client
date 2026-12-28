@@ -7,7 +7,7 @@ import { withoutShareToken } from "../../QueryState";
 import { faCircleInfo } from "@fortawesome/free-solid-svg-icons";
 import CreateBrokerDialogue from "./CreateBrokerDialogue";
 import React from "react";
-import { BrokerAvailability, PostDetailed, S3Object, UserGroup } from "../../Model";
+import { BrokerAvailability, PostDetailed, S3Object, UserGroup, UserGroupPublic } from "../../Model";
 import "./UploadDialogue.css";
 import { TagCreator, TagSelector } from "../forms/TagEditor";
 import {
@@ -194,7 +194,7 @@ function UploadDialogue({ app, modal }: UploadDialogueProps) {
     const [publicPost, setPublicPost] = useState(false);
     const [publicEdit, setPublicEdit] = useState(false);
     const [currentUserGroups, setCurrentUserGroups] = useState<UserGroup[]>([]);
-    const [selectedUserGroups, setSelectedUserGroups] = useState<UserGroup[]>([]);
+    const [selectedUserGroups, setSelectedUserGroups] = useState<UserGroupPublic[]>([]);
     const [selectedUserGroupsReadOnly, setSelectedUserGroupsReadOnly] = useState<number[]>([]);
 
     const [title, setTitle] = useState("");
@@ -444,8 +444,9 @@ function UploadDialogue({ app, modal }: UploadDialogueProps) {
                                     setSelectedUserGroupsReadOnly={setSelectedUserGroupsReadOnly}
                                 />
                                 <span className="footnote">
-                                    Groups with the <EditIcon fontSize="small"></EditIcon> icon can edit the post, click
-                                    the selected group to toggle edit permissions.
+                                    New groups have read-only access. Click a group to toggle{" "}
+                                    <EditIcon fontSize="small" /> edit access, including visibility and group
+                                    permissions.
                                 </span>
                             </td>
                         </tr>
@@ -543,30 +544,31 @@ function UploadDialogue({ app, modal }: UploadDialogueProps) {
                                         );
                                     } else {
                                         let config = await app.getAuthorization(location, navigate);
-                                        uploadResponse.data.posts
-                                            .filter((post) => post.is_editable)
-                                            .forEach(async (post) => {
-                                                await http.post(
-                                                    `/edit-post/${post.pk}`,
-                                                    new EditPostRequest(
-                                                        null,
-                                                        null,
-                                                        null,
-                                                        selectedTags,
-                                                        enteredTags,
-                                                        null,
-                                                        null,
-                                                        null,
-                                                        null,
-                                                        null,
-                                                        null,
-                                                        null,
-                                                        groupAccess,
-                                                        null
-                                                    ),
-                                                    config
-                                                );
-                                            });
+                                        for (const post of uploadResponse.data.posts) {
+                                            if (!post.is_editable) {
+                                                continue;
+                                            }
+                                            const addedGroups = post.can_manage_access
+                                                ? groupAccess.filter((group) => {
+                                                      const current = post.group_access.find(
+                                                          (access) => access.granted_group.pk === group.group_pk
+                                                      );
+                                                      return !current || (group.write && !current.write);
+                                                  })
+                                                : [];
+                                            if (!selectedTags.length && !enteredTags.length && !addedGroups.length) {
+                                                continue;
+                                            }
+                                            await http.post(
+                                                `/edit-post/${post.pk}`,
+                                                {
+                                                    added_tag_pks: selectedTags,
+                                                    added_tags: enteredTags,
+                                                    added_group_access: addedGroups.length ? addedGroups : undefined,
+                                                } satisfies EditPostRequest,
+                                                config
+                                            );
+                                        }
                                     }
                                     progressSubject.setStep(i + 1);
                                 }

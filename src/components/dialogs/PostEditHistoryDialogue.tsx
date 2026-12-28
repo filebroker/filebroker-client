@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import http from "../../http-common";
-import { Button, Checkbox, CircularProgress, FormControlLabel, Pagination, Paper } from "@mui/material";
+import { Button, Checkbox, CircularProgress, FormControlLabel, Pagination, Paper, Typography } from "@mui/material";
 import App, { ModalContent } from "../../App";
 import { useLocation, useNavigate } from "react-router";
 
@@ -16,7 +16,7 @@ import {
     TagCategory,
     TagDetailed,
     TagUsage,
-    UserGroup,
+    UserGroupPublic,
     UserGroupDetailed,
     UserPublic,
 } from "../../Model";
@@ -44,32 +44,7 @@ export interface PostCollectionEditHistoryResponse {
     snapshots: PostCollectionEditHistorySnapshot[];
 }
 
-interface CommonEditHistoryResponse {
-    edit_timestamp: string;
-    edit_user: UserPublic;
-    total_snapshot_count: number;
-    snapshots: CommonEditHistorySnapshot[];
-}
-
-interface CommonEditHistorySnapshot {
-    pk: number;
-    edit_user: UserPublic;
-    edit_timestamp: string;
-    source_url: string | undefined | null;
-    source_url_changed: boolean;
-    title: string | undefined | null;
-    title_changed: boolean;
-    is_public: boolean;
-    public_changed: boolean;
-    public_edit: boolean;
-    public_edit_changed: boolean;
-    description: string | undefined | null;
-    description_changed: boolean;
-    tags_changed: boolean;
-    group_access_changed: boolean;
-    tags: TagUsage[];
-    group_access: GroupAccess[];
-}
+type CommonEditHistorySnapshot = PostEditHistorySnapshot | PostCollectionEditHistorySnapshot;
 
 export interface PostEditHistorySnapshot {
     pk: number;
@@ -90,6 +65,8 @@ export interface PostEditHistorySnapshot {
     description_changed: boolean;
     tags_changed: boolean;
     group_access_changed: boolean;
+    can_restore: boolean;
+    restores_partially: boolean;
     tags: TagUsage[];
     group_access: PostGroupAccessDetailed[];
 }
@@ -107,19 +84,12 @@ export interface PostEditHistoryGroupAccess {
     creation_timestamp: string;
 }
 
-export interface PostCollectionEditHistoryResponse {
-    edit_timestamp: string;
-    fk_edit_user: number;
-    total_snapshot_count: number;
-    snapshots: PostCollectionEditHistorySnapshot[];
-}
-
 export interface PostCollectionEditHistorySnapshot {
     pk: number;
     fk_post_collection: number;
     edit_user: UserPublic;
     edit_timestamp: string;
-    title: String;
+    title: string;
     title_changed: boolean;
     is_public: boolean;
     public_changed: boolean;
@@ -131,6 +101,8 @@ export interface PostCollectionEditHistorySnapshot {
     poster_object_key_changed: boolean;
     tags_changed: boolean;
     group_access_changed: boolean;
+    can_restore: boolean;
+    restores_partially: boolean;
     tags: TagUsage[];
     group_access: PostCollectionGroupAccessDetailed[];
 }
@@ -470,7 +442,7 @@ interface GroupAccess {
     write: boolean;
     fk_granted_by: number;
     creation_timestamp: string;
-    granted_group: UserGroup;
+    granted_group: UserGroupPublic;
 }
 
 function EditHistoryDialogue({
@@ -606,6 +578,8 @@ function InternalEditHistoryDialogue<
         pk: number;
         edit_user: UserPublic;
         edit_timestamp: string;
+        can_restore?: boolean;
+        restores_partially?: boolean;
     },
 >({
     app,
@@ -696,6 +670,7 @@ function InternalEditHistoryDialogue<
                                 </div>
                                 <div className="snapshot-container-rewind-button-container">
                                     <Button
+                                        disabled={snapshot.can_restore === false}
                                         startIcon={<FontAwesomeSvgIcon fontSize="inherit" icon={faClockRotateLeft} />}
                                         onClick={() =>
                                             app.openModal(
@@ -703,7 +678,11 @@ function InternalEditHistoryDialogue<
                                                 (modalContent) => (
                                                     <ActionModal
                                                         modalContent={modalContent}
-                                                        text={`Rewind ${object_name} to this snapshot?`}
+                                                        text={
+                                                            snapshot.restores_partially
+                                                                ? `Rewind ${object_name} content to this snapshot? Visibility and group access will remain unchanged.`
+                                                                : `Rewind ${object_name} to this snapshot?`
+                                                        }
                                                         actions={[
                                                             {
                                                                 name: "Ok",
@@ -746,10 +725,20 @@ function InternalEditHistoryDialogue<
                                             )
                                         }
                                     >
-                                        Rewind
+                                        {snapshot.restores_partially ? "Rewind content" : "Rewind"}
                                     </Button>
                                 </div>
                             </div>
+                            {snapshot.can_restore === false && (
+                                <Typography variant="body2" color="text.secondary">
+                                    There are no changes you can restore from this snapshot.
+                                </Typography>
+                            )}
+                            {snapshot.restores_partially && (
+                                <Typography variant="body2" color="text.secondary">
+                                    Visibility and group access will remain unchanged.
+                                </Typography>
+                            )}
                             {render_snapshot_values(snapshot)}
                         </Paper>
                     ))}

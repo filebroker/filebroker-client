@@ -1,7 +1,6 @@
 import { Autocomplete, Chip, FormLabelProps, TextField, useTheme } from "@mui/material";
-import { UserGroup } from "../../Model";
+import { UserGroup, UserGroupPublic } from "../../Model";
 import EditIcon from "@mui/icons-material/Edit";
-import { useState } from "react";
 
 export function GroupSelector({
     disabled = false,
@@ -17,19 +16,19 @@ export function GroupSelector({
     disabled?: boolean;
     limit?: number;
     currentUserGroups: UserGroup[];
-    selectedUserGroups: UserGroup[];
-    setSelectedUserGroups: (v: UserGroup[]) => void;
+    selectedUserGroups: UserGroupPublic[];
+    setSelectedUserGroups: (v: UserGroupPublic[]) => void;
     selectedUserGroupsReadOnly: number[];
     setSelectedUserGroupsReadOnly: (v: number[]) => void;
     readOnly?: boolean;
     color?: FormLabelProps["color"];
 }) {
-    const [inputDisabled, setInputDisabled] = useState(false);
     const theme = useTheme();
     return (
         <Autocomplete
             multiple
-            disabled={disabled || inputDisabled || readOnly}
+            disabled={disabled || readOnly}
+            getOptionDisabled={() => selectedUserGroups.length >= limit}
             options={currentUserGroups}
             getOptionLabel={(userGroup) => userGroup.name}
             readOnly={readOnly}
@@ -71,42 +70,46 @@ export function GroupSelector({
                 );
             }}
             renderValue={(tagValue, getTagProps) =>
-                tagValue.map((option, index) => (
-                    <Chip
-                        {...getTagProps({ index })}
-                        color="primary"
-                        variant="outlined"
-                        disabled={false}
-                        label={typeof option === "string" ? option : option.name}
-                        icon={selectedUserGroupsReadOnly.includes(option.pk) ? undefined : <EditIcon />}
-                        onClick={
-                            !readOnly
-                                ? () => {
-                                      if (selectedUserGroupsReadOnly.includes(option.pk)) {
+                tagValue.map((option, index) => {
+                    const { key, ...chipProps } = getTagProps({ index });
+                    const groupReadOnly = selectedUserGroupsReadOnly.includes(option.pk);
+                    return (
+                        <Chip
+                            key={key}
+                            {...chipProps}
+                            color="primary"
+                            variant="outlined"
+                            disabled={disabled}
+                            title={groupReadOnly ? "Read-only" : "Can edit and manage access"}
+                            label={option.name}
+                            icon={groupReadOnly ? undefined : <EditIcon />}
+                            onClick={
+                                readOnly || disabled
+                                    ? undefined
+                                    : () =>
                                           setSelectedUserGroupsReadOnly(
-                                              selectedUserGroupsReadOnly.filter((i) => i !== option.pk)
-                                          );
-                                      } else {
-                                          setSelectedUserGroupsReadOnly(selectedUserGroupsReadOnly.concat([option.pk]));
-                                      }
-                                  }
-                                : undefined
-                        }
-                    />
-                ))
+                                              groupReadOnly
+                                                  ? selectedUserGroupsReadOnly.filter((pk) => pk !== option.pk)
+                                                  : [...selectedUserGroupsReadOnly, option.pk]
+                                          )
+                            }
+                        />
+                    );
+                })
             }
             value={selectedUserGroups}
             isOptionEqualToValue={(option, value) => option.pk === value.pk}
             onChange={(_e, newVal) => {
                 setSelectedUserGroups(newVal);
                 setSelectedUserGroupsReadOnly(
-                    selectedUserGroupsReadOnly.filter((i) => selectedUserGroups.some((group) => group.pk === i))
+                    newVal
+                        .filter(
+                            (group) =>
+                                selectedUserGroupsReadOnly.includes(group.pk)
+                                || !selectedUserGroups.some((selected) => selected.pk === group.pk)
+                        )
+                        .map((group) => group.pk)
                 );
-                if (newVal.length >= limit) {
-                    setInputDisabled(true);
-                } else if (inputDisabled) {
-                    setInputDisabled(false);
-                }
             }}
         />
     );

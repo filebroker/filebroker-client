@@ -21,7 +21,15 @@ import {
     faXmark,
 } from "@fortawesome/free-solid-svg-icons";
 import { faFloppyDisk } from "@fortawesome/free-regular-svg-icons";
-import { DeletePostsResponse, GroupAccessDefinition, PostDetailed, sortTagUsages, Tag, UserGroup } from "../../Model";
+import {
+    DeletePostsResponse,
+    GroupAccessDefinition,
+    PostDetailed,
+    sortTagUsages,
+    Tag,
+    UserGroup,
+    UserGroupPublic,
+} from "../../Model";
 import { Box, Button, ButtonGroup, FormControlLabel, IconButton, Switch, TextField, Tooltip } from "@mui/material";
 import { TagCreator, TagSelector } from "../../components/forms/TagEditor";
 import { GroupSelector } from "../../components/forms/GroupSelector";
@@ -85,6 +93,7 @@ function Post({ app }: PostProps) {
     const isInitialMount = useRef(true);
 
     const [isEditMode, setEditMode] = useState(false);
+    const canManageAccess = isEditMode && post?.can_manage_access;
     const [tags, setTags] = useState<(string | Tag)[]>([]);
     const [enteredTags, setEnteredTags] = useState<string[]>([]);
     const [selectedTags, setSelectedTags] = useState<number[]>([]);
@@ -93,7 +102,7 @@ function Post({ app }: PostProps) {
     const [publicPost, setPublicPost] = useState(false);
     const [publicPostEdit, setPublicPostEdit] = useState(false);
     const [currentUserGroups, setCurrentUserGroups] = useState<UserGroup[]>([]);
-    const [selectedUserGroups, setSelectedUserGroups] = useState<UserGroup[]>([]);
+    const [selectedUserGroups, setSelectedUserGroups] = useState<UserGroupPublic[]>([]);
     const [selectedUserGroupsReadOnly, setSelectedUserGroupsReadOnly] = useState<number[]>([]);
     const [hlsEnabled, setHlsEnabled] = useState(true);
     const [mediaComponent, setMediaComponent] = useState<ReactElement | undefined | null>(null);
@@ -244,7 +253,7 @@ function Post({ app }: PostProps) {
                 setAutoplayEnabled(false);
             }
 
-            if (config) {
+            if (config && post.data.can_manage_access) {
                 let currentUserGroups = await http.get<UserGroup[]>("/get-current-user-groups", config);
                 setCurrentUserGroups(currentUserGroups.data);
             }
@@ -885,7 +894,7 @@ function Post({ app }: PostProps) {
                     <VisibilitySelect
                         isPublic={publicPost}
                         isPublicEdit={publicPostEdit}
-                        readOnly={!isEditMode}
+                        readOnly={!canManageAccess}
                         setPublic={setPublicPost}
                         setPublicEdit={setPublicPostEdit}
                     />
@@ -895,7 +904,7 @@ function Post({ app }: PostProps) {
                         setSelectedUserGroups={setSelectedUserGroups}
                         selectedUserGroupsReadOnly={selectedUserGroupsReadOnly}
                         setSelectedUserGroupsReadOnly={setSelectedUserGroupsReadOnly}
-                        readOnly={!isEditMode}
+                        readOnly={!canManageAccess}
                     />
                 </div>
                 <div className="button-row">
@@ -904,34 +913,28 @@ function Post({ app }: PostProps) {
                         startIcon={<FontAwesomeSvgIcon fontSize="inherit" icon={faFloppyDisk} />}
                         hidden={!isEditMode}
                         onClick={async () => {
-                            let groupAccess: GroupAccessDefinition[] = [];
-                            selectedUserGroups.forEach((group) =>
-                                groupAccess.push(
-                                    new GroupAccessDefinition(group.pk, !selectedUserGroupsReadOnly.includes(group.pk))
-                                )
-                            );
-
                             const loadingModal = app.openLoadingModal();
                             try {
                                 let config = await app.getAuthorization(location, navigate);
                                 let result = await http.post<PostDetailed>(
                                     `/edit-post/${post!.pk}`,
-                                    new EditPostRequest(
-                                        enteredTags,
-                                        selectedTags,
-                                        null,
-                                        null,
-                                        null,
-                                        null,
-                                        null,
+                                    {
+                                        tags_overwrite: enteredTags,
+                                        tag_pks_overwrite: selectedTags,
                                         title,
-                                        publicPost,
-                                        publicPostEdit,
                                         description,
-                                        groupAccess,
-                                        null,
-                                        null
-                                    ),
+                                        ...(canManageAccess && {
+                                            is_public: publicPost,
+                                            public_edit: publicPostEdit,
+                                            group_access_overwrite: selectedUserGroups.map(
+                                                (group) =>
+                                                    new GroupAccessDefinition(
+                                                        group.pk,
+                                                        !selectedUserGroupsReadOnly.includes(group.pk)
+                                                    )
+                                            ),
+                                        }),
+                                    } satisfies EditPostRequest,
                                     config
                                 );
 
@@ -967,51 +970,19 @@ function Post({ app }: PostProps) {
 
 export default Post;
 
-export class EditPostRequest {
-    tags_overwrite: string[] | null;
-    tag_pks_overwrite: number[] | null;
-    removed_tag_pks: number[] | null;
-    added_tag_pks: number[] | null;
-    added_tags: string[] | null;
-    data_url: string | null;
-    source_url: string | null;
-    title: string | null;
-    is_public: boolean | null;
-    public_edit: boolean | null;
-    description: string | null;
-    group_access_overwrite: GroupAccessDefinition[] | null;
-    added_group_access: GroupAccessDefinition[] | null;
-    removed_group_access: number[] | null;
-
-    constructor(
-        tags_overwrite: string[] | null,
-        tag_pks_overwrite: number[] | null,
-        removed_tag_pks: number[] | null,
-        added_tag_pks: number[] | null,
-        added_tags: string[] | null,
-        data_url: string | null,
-        source_url: string | null,
-        title: string | null,
-        is_public: boolean | null,
-        public_edit: boolean | null,
-        description: string | null,
-        group_access_overwrite: GroupAccessDefinition[] | null,
-        added_group_access: GroupAccessDefinition[] | null,
-        removed_group_access: number[] | null
-    ) {
-        this.tags_overwrite = tags_overwrite;
-        this.tag_pks_overwrite = tag_pks_overwrite;
-        this.removed_tag_pks = removed_tag_pks;
-        this.added_tag_pks = added_tag_pks;
-        this.added_tags = added_tags;
-        this.data_url = data_url;
-        this.source_url = source_url;
-        this.title = title;
-        this.is_public = is_public;
-        this.public_edit = public_edit;
-        this.description = description;
-        this.group_access_overwrite = group_access_overwrite;
-        this.added_group_access = added_group_access;
-        this.removed_group_access = removed_group_access;
-    }
+export interface EditPostRequest {
+    tags_overwrite?: string[] | null;
+    tag_pks_overwrite?: number[] | null;
+    removed_tag_pks?: number[] | null;
+    added_tag_pks?: number[] | null;
+    added_tags?: string[] | null;
+    data_url?: string | null;
+    source_url?: string | null;
+    title?: string | null;
+    is_public?: boolean | null;
+    public_edit?: boolean | null;
+    description?: string | null;
+    group_access_overwrite?: GroupAccessDefinition[] | null;
+    added_group_access?: GroupAccessDefinition[] | null;
+    removed_group_access?: number[] | null;
 }
