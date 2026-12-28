@@ -33,3 +33,16 @@
 #post-collection-button-row > * {
     margin-right: 10px;
 }
+
+.post-collection-title {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.post-collection-title h2 {
+    min-width: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+}

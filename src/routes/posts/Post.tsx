@@ -29,6 +29,7 @@ import urlJoin from "url-join";
 import { MusicPlayer, MusicPlayerHandle } from "../../components/media/MusicPlayer";
 import { AddToCollectionDialogue } from "../../components/dialogs/AddToCollectionDialogue";
 import { useSnackbar } from "notistack";
+import { ShareMenu } from "../../components/dialogs/ShareLinkDialogue";
 import { ActionModal } from "../../components/dialogs/ActionModal";
 import { FileMetadataDisplay } from "../../components/media/FileMetadataDisplay";
 import { FontAwesomeSvgIcon } from "../../components/layout/FontAwesomeSvgIcon";
@@ -54,6 +55,8 @@ function Post({ app }: PostProps) {
     const [post, setPost] = useState<PostDetailed | null>(null);
     const location = useLocation();
     const search = location.search;
+    const shareToken = new URLSearchParams(search).get("share_token");
+    const standaloneShare = !collection_id && shareToken !== null;
     const navigate = useNavigate();
     const { enqueueSnackbar } = useSnackbar();
 
@@ -70,7 +73,7 @@ function Post({ app }: PostProps) {
 
     const backLocation = {
         pathname: collection_id ? "/collection/" + collection_id : "/posts",
-        search: search,
+        search: standaloneShare ? "" : search,
     };
 
     const gridOrigin = location.state?.gridOrigin;
@@ -213,8 +216,12 @@ function Post({ app }: PostProps) {
 
         const fetchAuthorized = async (config: { headers: { authorization: string } } | undefined) => {
             const basePath = collection_id ? `/get-post/${collection_id}` : "/get-post";
-            const backendParams = toBackendQueryParams(new URLSearchParams(search));
-            backendParams.set("include_window", "true");
+            const backendParams = standaloneShare
+                ? new URLSearchParams({ share_token: shareToken })
+                : toBackendQueryParams(new URLSearchParams(search));
+            if (!standaloneShare) {
+                backendParams.set("include_window", "true");
+            }
             const post = await http.get<PostDetailed>(`${basePath}/${id}?${backendParams.toString()}`, config);
 
             updatePost(post.data);
@@ -294,7 +301,10 @@ function Post({ app }: PostProps) {
             try {
                 let config = await app.getAuthorization(location, navigate, false);
                 const basePath = collection_id ? `/get-post/${collection_id}` : "/get-post";
-                const result = await http.get<PostDetailed>(`${basePath}/${id}`, config);
+                const result = await http.get<PostDetailed>(`${basePath}/${id}`, {
+                    ...config,
+                    params: { share_token: shareToken },
+                });
 
                 if (post) {
                     result.data.prev_post = post.prev_post;
@@ -525,6 +535,7 @@ function Post({ app }: PostProps) {
                         <FontAwesomeSvgIcon fontSize="inherit" icon={faPlus} />
                     </Button>
                 )}
+                <ShareMenu app={app} target={{ post_pk: post.pk }} />
                 {post?.s3_object && (
                     <Button
                         onClick={() =>
@@ -784,12 +795,7 @@ function Post({ app }: PostProps) {
                                                                 );
 
                                                                 loadingModal.close();
-                                                                navigate({
-                                                                    pathname: collection_id
-                                                                        ? "/collection/" + collection_id
-                                                                        : "/posts",
-                                                                    search: search,
-                                                                });
+                                                                navigate(backLocation);
 
                                                                 enqueueSnackbar({
                                                                     message: `Deleted ${result.data.deleted_posts.length} post${result.data.deleted_posts.length !== 1 ? "s" : ""}`,

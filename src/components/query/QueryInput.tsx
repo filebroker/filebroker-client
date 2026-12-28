@@ -281,7 +281,7 @@ export function GlobalQueryInput({
     const accessFilter: AccessFilter =
         accessParam === "all" || accessParam === "shared" || accessParam === "own"
             ? accessParam
-            : hasSearchContext
+            : hasSearchContext || (collectionMatch && params.has("share_token"))
               ? "all"
               : preferredAccessFilter;
 
@@ -448,6 +448,10 @@ export function GlobalQueryInput({
         }
 
         const searchParams = serializeQueryDefinition(queryToSubmit, new URLSearchParams(location.search));
+
+        if (!collectionMatch) {
+            searchParams.delete("share_token");
+        }
 
         const selectedAccessFilter = newAccessFilter ?? accessFilter;
 

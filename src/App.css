@@ -820,3 +820,7 @@ input:-webkit-autofill:focus {
     z-index: 2000 !important;
     opacity: 1 !important;
 }
+
+:root {
+    color-scheme: dark;
+}
