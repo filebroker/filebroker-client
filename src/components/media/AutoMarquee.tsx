@@ -27,7 +27,13 @@ const AutoMarquee = ({ children }: { children: ReactNode }) => {
 
     return (
         <div ref={ref} style={{ whiteSpace: "nowrap", overflow: "hidden" }}>
-            {overflow ? <Marquee>{children}</Marquee> : <span>{children}</span>}
+            {overflow ? (
+                <Marquee style={{ overflowY: "hidden" }}>
+                    <div style={{ paddingInlineEnd: "2em" }}>{children}</div>
+                </Marquee>
+            ) : (
+                <span>{children}</span>
+            )}
         </div>
     );
 };

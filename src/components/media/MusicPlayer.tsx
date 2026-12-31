@@ -1,13 +1,13 @@
 import {
-    faCirclePause,
-    faCirclePlay,
+    faPause,
+    faPlay,
     faVolumeHigh,
     faVolumeLow,
     faVolumeOff,
     faVolumeXmark,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { type CSSProperties, forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import useSound from "use-sound";
 
 import "./MusicPlayer.css";
@@ -59,24 +59,14 @@ export const MusicPlayer = forwardRef<
     const [isPlaying, setIsPlaying] = useState(false);
     const [volume, setVolume] = useState(100);
     const [muted, setMuted] = useState(false);
-    const [volumeLabel, setVolumeLabel] = useState(faVolumeHigh);
-    const volumeSliderRef = useRef<HTMLInputElement | null>(null);
+    const [canAdjustVolume, setCanAdjustVolume] = useState(false);
+    const volumeLabel = muted ? faVolumeXmark : volume === 0 ? faVolumeOff : volume < 50 ? faVolumeLow : faVolumeHigh;
     const [play, { pause, stop, duration, sound }] = useSound(src, {
-        volume: muted ? 0 : volume / 100,
-        soundEnabled: !muted,
         onplay: () => {
             setIsPlaying(true);
         },
         onpause: () => {
             setIsPlaying(false);
-        },
-        onstop: () => {
-            setIsPlaying(false);
-        },
-        onend: () => {
-            setIsPlaying(false);
-            setSeconds("0");
-            onSoundEnd?.(sound);
         },
         onplayerror: (_id: any, error: any) => {
             console.error("Music player failed to play:", error);
@@ -104,7 +94,9 @@ export const MusicPlayer = forwardRef<
     });
 
     const [seconds, setSeconds] = useState("0");
-    const timeSliderRef = useRef<HTMLInputElement | null>(null);
+    const durationSeconds = (duration ?? 0) / 1000;
+    const progress = durationSeconds > 0 ? Math.min(100, (+seconds / durationSeconds) * 100) : 0;
+    const scrubRef = useRef<{ pointerId: number; position?: number; ended?: boolean } | null>(null);
 
     useEffect(() => {
         const min = Math.floor(+seconds / 60);
@@ -113,14 +105,6 @@ export const MusicPlayer = forwardRef<
             min,
             sec,
         });
-        if (timeSliderRef.current) {
-            let target = timeSliderRef.current;
-            const min = +target.min;
-            const max = +target.max;
-            const val = +target.value;
-
-            target.style.backgroundSize = ((val - min) * 100) / (max - min) + "% 100%";
-        }
     }, [seconds]);
 
     const setDuration = () => {
@@ -140,32 +124,46 @@ export const MusicPlayer = forwardRef<
     }, [isPlaying]);
 
     useEffect(() => {
-        if (volume) {
-            setMuted(false);
-        }
-    }, [volume]);
+        const audio = new Audio();
+        audio.volume = 0.5;
+        // Some iOS versions accept the assignment but revert it on the next tick.
+        const timer = window.setTimeout(() => setCanAdjustVolume(audio.volume === 0.5), 0);
+        return () => window.clearTimeout(timer);
+    }, []);
 
     useEffect(() => {
-        if (muted) {
-            setVolumeLabel(faVolumeXmark);
-        } else if (volume < 50) {
-            setVolumeLabel(faVolumeLow);
-        } else if (volume <= 0) {
-            setVolumeLabel(faVolumeOff);
-        } else {
-            setVolumeLabel(faVolumeHigh);
-        }
-        if (volumeSliderRef.current) {
-            let target = volumeSliderRef.current;
-            const min = +target.min;
-            const max = +target.max;
-            const val = +target.value;
-
-            target.style.backgroundSize = ((val - min) * 100) / (max - min) + "% 100%";
-        }
-    }, [volume, muted]);
+        sound?.mute(muted);
+    }, [sound, muted]);
 
     useEffect(() => {
+        if (canAdjustVolume && !muted) {
+            sound?.volume(volume / 100);
+        }
+    }, [sound, canAdjustVolume, muted, volume]);
+
+    const finishPlayback = () => {
+        setIsPlaying(false);
+        setSeconds("0");
+        onSoundEnd?.(sound);
+    };
+
+    useEffect(() => {
+        const handleStop = () => {
+            scrubRef.current = null;
+            setIsPlaying(false);
+            setSeconds("0");
+        };
+        const handleEnd = () => {
+            // Wait for the user's final position before advancing to the next track.
+            if (scrubRef.current) {
+                scrubRef.current.ended = true;
+            } else {
+                finishPlayback();
+            }
+        };
+        sound?.on("stop", handleStop);
+        sound?.on("end", handleEnd);
+
         setDuration();
         // if src changes, creating a new sound, this means a presigned URL was refreshed, restore position and play state
         if (+seconds > 0) {
@@ -180,18 +178,17 @@ export const MusicPlayer = forwardRef<
             }
         }
         const interval = setInterval(() => {
-            if (sound) {
-                let seek = sound.seek();
-                setSeconds(seek.toString());
+            if (!scrubRef.current && sound?.playing()) {
+                setSeconds(sound.seek().toString());
             }
         }, 1000);
         onSoundLoaded?.(sound);
         return () => {
             clearInterval(interval);
-            stop();
-            if (sound) {
-                sound.unload();
-            }
+            // Unloading can emit stop. The old sound must not reset its replacement.
+            sound?.off("stop", handleStop);
+            sound?.off("end", handleEnd);
+            sound?.unload();
         };
     }, [sound]);
 
@@ -259,7 +256,24 @@ export const MusicPlayer = forwardRef<
         }
     };
 
-    let scheduledScrub: NodeJS.Timeout | null = null;
+    const finishScrub = (pointerId: number, cancelled = false) => {
+        const scrub = scrubRef.current;
+        if (scrub?.pointerId !== pointerId) return;
+        scrubRef.current = null;
+
+        if (cancelled || scrub.position === undefined) {
+            if (scrub.ended) {
+                finishPlayback();
+            } else {
+                setSeconds((sound?.seek() ?? 0).toString());
+            }
+        } else {
+            sound?.seek(scrub.position);
+            if (scrub.ended && !userPausedRef.current) {
+                play();
+            }
+        }
+    };
 
     const cover = pictureBlobUrl ? pictureBlobUrl : coverUrl ? coverUrl : urlJoin(getPublicBasePath(), "logo512.png");
 
@@ -335,19 +349,28 @@ export const MusicPlayer = forwardRef<
                     <input
                         type="range"
                         min="0"
-                        max={(duration ?? 0) / 1000}
+                        max={durationSeconds}
                         value={seconds}
-                        className="song-timeline"
-                        ref={timeSliderRef}
+                        className="player-slider song-timeline"
+                        aria-label="Track position"
+                        style={{ "--progress": `${progress}%` } as CSSProperties}
+                        onPointerDown={(e) => {
+                            if (!e.isPrimary || e.button !== 0) return;
+                            e.currentTarget.setPointerCapture(e.pointerId);
+                            scrubRef.current = { pointerId: e.pointerId };
+                        }}
+                        onPointerUp={(e) => finishScrub(e.pointerId)}
+                        onPointerCancel={(e) => finishScrub(e.pointerId, true)}
+                        onLostPointerCapture={(e) => finishScrub(e.pointerId, true)}
                         onChange={(e) => {
-                            const value = e.target.value;
-                            setSeconds(value);
-                            if (scheduledScrub) {
-                                clearTimeout(scheduledScrub);
+                            setSeconds(e.currentTarget.value);
+                            if (scrubRef.current) {
+                                // Howler restarts HTML5 playback on each seek. Preview until release.
+                                scrubRef.current.position = e.currentTarget.valueAsNumber;
+                            } else {
+                                // Keyboard and assistive input have no pointer release.
+                                sound?.seek(e.currentTarget.valueAsNumber);
                             }
-                            scheduledScrub = setTimeout(async () => {
-                                sound?.seek(+value);
-                            }, 50);
                         }}
                     />
                     <div className="song-time">
@@ -377,29 +400,38 @@ export const MusicPlayer = forwardRef<
                 </div>
                 <div className="song-control-container">
                     <div className="flex-grid-item volume-control-container">
-                        <button className="song-volume-button" onClick={() => setMuted(!muted)}>
+                        <button
+                            className="song-volume-button"
+                            aria-label={muted ? "Unmute" : "Mute"}
+                            onClick={() => setMuted(!muted)}
+                        >
                             <FontAwesomeIcon className="player-icon" icon={volumeLabel} />
                         </button>
-                        <input
-                            type="range"
-                            className="volume-slider"
-                            min="0"
-                            max="100"
-                            ref={volumeSliderRef}
-                            value={volume}
-                            onChange={(e) => setVolume(+e.target.value)}
-                        />
+                        {canAdjustVolume && (
+                            <input
+                                type="range"
+                                className="player-slider volume-slider"
+                                aria-label="Volume"
+                                min="0"
+                                max="100"
+                                value={volume}
+                                style={{ "--progress": `${volume}%` } as CSSProperties}
+                                onChange={(e) => {
+                                    setVolume(e.currentTarget.valueAsNumber);
+                                    setMuted(false);
+                                }}
+                            />
+                        )}
                     </div>
                     <div className="flex-grid-item">
-                        {!isPlaying ? (
-                            <button className="song-play-button" disabled={!sound} onClick={onPlayPause}>
-                                <FontAwesomeIcon icon={faCirclePlay} size="3x" />
-                            </button>
-                        ) : (
-                            <button className="song-play-button" disabled={!sound} onClick={onPlayPause}>
-                                <FontAwesomeIcon icon={faCirclePause} size="3x" />
-                            </button>
-                        )}
+                        <button
+                            className="song-play-button"
+                            aria-label={isPlaying ? "Pause" : "Play"}
+                            disabled={!sound}
+                            onClick={onPlayPause}
+                        >
+                            <FontAwesomeIcon icon={isPlaying ? faPause : faPlay} />
+                        </button>
                     </div>
                     <div className="flex-grid-item"></div>
                 </div>
