@@ -18,7 +18,7 @@ import BookmarkBorderIcon from "@mui/icons-material/BookmarkBorder";
 import BookmarkAddOutlinedIcon from "@mui/icons-material/BookmarkAddOutlined";
 import HistoryIcon from "@mui/icons-material/History";
 import CodeIcon from "@mui/icons-material/Code";
-import TuneIcon from "@mui/icons-material/Tune";
+import SearchIcon from "@mui/icons-material/Search";
 
 import App from "../../App";
 import http from "../../http-common";
@@ -144,6 +144,17 @@ export function useQuerySuggestions(
     }, [open, definition, scope, cursorPosition]);
 
     return suggestions;
+}
+
+function QueryModeIcon({ mode }: { mode: QueryMode }) {
+    const Icon = mode === "simple" ? SearchIcon : CodeIcon;
+    return (
+        <Icon
+            titleAccess={mode === "simple" ? "Simple query" : "Advanced query"}
+            fontSize="small"
+            sx={{ color: "text.secondary", mr: 1 }}
+        />
+    );
 }
 
 function describeQuery(definition: QueryDefinition): string {
@@ -297,8 +308,11 @@ export function QueryPopover({
                         <ListItemButton
                             onMouseDown={(e) => e.preventDefault()}
                             onClick={() => onSelectStoredQuery(query.query_definition)}
+                            sx={{ pl: 0.5 }}
                         >
+                            <QueryModeIcon mode={query.query_definition.mode} />
                             <ListItemText
+                                title={describeQuery(query.query_definition)}
                                 primary={query.name ?? describeQuery(query.query_definition)}
                                 secondary={query.name ? describeQuery(query.query_definition) : undefined}
                                 slotProps={{
@@ -483,7 +497,7 @@ export function QueryPopover({
                         }}
                     >
                         <ToggleButton value="simple">
-                            <TuneIcon fontSize="small" sx={{ mr: 0.5 }} />
+                            <SearchIcon fontSize="small" sx={{ mr: 0.5 }} />
                             Simple
                         </ToggleButton>
 
