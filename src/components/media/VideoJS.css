@@ -1,0 +1,457 @@
+.video-js.media-player {
+    container-type: size;
+    font-family: inherit;
+    --inset: clamp(6px, 2cqw, 18px);
+    --button: clamp(28px, 9.8cqw, 42px);
+    --timeline-height: 32px;
+    --bar-height: calc(var(--button) + var(--timeline-height) + 7px);
+    --controls-height: calc(var(--bar-height) + var(--inset));
+    --overlay-center: calc((100cqh - var(--controls-height)) / 2);
+}
+
+/* In a tall player the control bar sits well below the center of the picture. */
+@container (orientation: portrait) {
+    .video-js.media-player :is(.vjs-control-bar, .video-skip-feedback) {
+        --overlay-center: 50cqh;
+    }
+}
+
+.video-js.media-player .vjs-control-bar,
+.video-js.media-player .vjs-menu-content {
+    background: rgba(7, 17, 30, 0.8);
+    -webkit-backdrop-filter: var(--glass-filter);
+    backdrop-filter: var(--glass-filter);
+    box-shadow: var(--glass-shadow);
+}
+
+.video-js.media-player .vjs-control-bar {
+    left: var(--inset);
+    right: var(--inset);
+    bottom: var(--inset);
+    width: auto;
+    height: var(--bar-height);
+    padding: var(--timeline-height) var(--inset) 7px;
+    border-radius: 16px;
+    align-items: center;
+    --skip-offset: calc(var(--button) + 6px);
+}
+
+.video-js.media-player .vjs-control-bar > :is(.vjs-time-control, .vjs-live-control, .vjs-playback-rate) {
+    order: -2;
+}
+
+.video-js.media-player .vjs-custom-control-spacer {
+    order: -1;
+    display: block;
+    flex: 1;
+}
+
+.video-js.media-player .vjs-control-bar .vjs-button,
+.video-js.media-player .vjs-volume-panel.vjs-volume-panel-vertical {
+    width: var(--button);
+    border-radius: 50%;
+    text-shadow: none;
+}
+
+/* Keep the button itself as the hover target, including the corners of its round highlight. */
+.video-js.media-player .vjs-control-bar button.vjs-button::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+}
+
+.video-js.media-player .vjs-button > .vjs-icon-placeholder {
+    pointer-events: none;
+}
+
+.video-js.media-player .vjs-button > .vjs-icon-placeholder::before {
+    font-size: 23px;
+    line-height: var(--button);
+}
+
+.video-js.media-player .vjs-big-play-button,
+.video-js.media-player .vjs-control-bar .vjs-play-control {
+    border: none;
+    border-radius: 50%;
+    color: #101923;
+    background: var(--glass-background);
+    box-shadow: var(--glass-shadow);
+}
+
+.video-js.media-player .vjs-big-play-button {
+    width: 1.6em;
+    height: 1.6em;
+    margin: -0.8em;
+    font-size: clamp(36px, 8cqw, 48px);
+    line-height: 1.6;
+    transition: transform 0.15s ease;
+    -webkit-backdrop-filter: var(--glass-filter);
+    backdrop-filter: var(--glass-filter);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .video-js.media-player .vjs-big-play-button:hover {
+        transform: scale(1.1);
+    }
+}
+
+.video-js.media-player .video-skip-feedback {
+    position: absolute;
+    top: var(--overlay-center);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    z-index: 1;
+    opacity: 0;
+    transition: opacity 150ms ease-out;
+    padding: 0.4em 0.6em;
+    border-radius: 2em;
+    background: rgba(7, 17, 30, 0.8);
+    box-shadow: var(--glass-shadow);
+    color: white;
+    font-size: clamp(14px, 4cqw, 22px);
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.video-js.media-player .video-skip-feedback.visible {
+    opacity: 1;
+    transition: none;
+}
+
+/* Keep play on the midpoint regardless of which track menus are available. */
+.video-js.media-player .vjs-control-bar > :is(.vjs-skip-backward-10, .vjs-play-control, .vjs-skip-forward-10) {
+    position: absolute;
+    top: var(--timeline-height);
+    left: 50%;
+    transform: translateX(-50%);
+    height: var(--button);
+}
+
+/* Split the space between adjacent buttons evenly without changing their visual spacing. */
+@container (width >= 720px) {
+    .video-js.media-player
+        .vjs-control-bar
+        > button:is(.vjs-skip-backward-10, .vjs-play-control, .vjs-skip-forward-10)::after {
+        inset-inline: calc((var(--button) - var(--skip-offset)) / 2);
+    }
+}
+
+.video-js.media-player .vjs-skip-backward-10 {
+    margin-left: calc(-1 * var(--skip-offset));
+}
+
+.video-js.media-player .vjs-skip-forward-10 {
+    margin-left: var(--skip-offset);
+}
+
+.video-js.media-player .vjs-control-bar button.vjs-button:hover {
+    background-color: rgba(255, 255, 255, 0.24);
+}
+
+.video-js.media-player :is(.vjs-button, .vjs-big-play-button, .vjs-slider):focus-visible {
+    outline: 2px solid white;
+    outline-offset: 2px;
+}
+
+.video-js.media-player:not(.vjs-live) .vjs-time-control,
+.video-js.media-player .vjs-playback-rate-value {
+    display: block;
+    min-width: 0;
+    padding: 0;
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: var(--button);
+}
+
+.video-js.media-player .vjs-current-time {
+    margin: 0 5px;
+}
+
+.video-js.media-player .vjs-time-divider {
+    margin-right: 5px;
+}
+
+.video-js.media-player .vjs-duration {
+    margin-right: 6px;
+}
+
+.video-js.media-player :is(.vjs-time-divider, .vjs-duration) {
+    color: #c1cbd7;
+}
+
+/* Give the entire timeline a touch target above the button row. */
+.video-js.media-player:not(.vjs-live) .vjs-progress-control {
+    display: flex;
+    position: absolute;
+    inset: 0 0 auto;
+    width: 100%;
+    height: var(--timeline-height);
+}
+
+.video-js.media-player .vjs-progress-control .vjs-progress-holder {
+    height: 6px;
+    margin: 0 22px;
+}
+
+.video-js.media-player .vjs-control-bar .vjs-progress-control .vjs-progress-holder .vjs-time-tooltip,
+.video-js.media-player .vjs-control-bar .vjs-volume-control .vjs-volume-tooltip {
+    font-weight: 600;
+    font-family: var(--bs-body-font-family, sans-serif);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    padding: 6px 9px;
+    border-radius: 8px;
+    top: -38px;
+}
+
+.video-js.media-player .vjs-control-bar .vjs-volume-vertical:hover .vjs-volume-tooltip {
+    top: -12px;
+    left: 22px;
+}
+
+.video-js.media-player:not(.vjs-touch-enabled) .vjs-progress-control .vjs-play-progress .vjs-time-tooltip {
+    display: none;
+}
+
+/* Keep the preview inside the player even at the first and last frames. */
+.video-js.media-player .video-seek-preview {
+    --preview-width: 78px;
+    position: absolute;
+    z-index: 2;
+    bottom: calc(100% + 8px);
+    left: clamp(var(--preview-width) / 2, var(--position), 100% - var(--preview-width) / 2);
+    transform: translateX(-50%);
+    pointer-events: none;
+    overflow: hidden;
+    border-radius: 10px;
+    background: rgba(7, 17, 30, 0.94);
+    box-shadow: var(--glass-shadow);
+    color: white;
+    font: 600 12px/1.3 var(--bs-body-font-family, sans-serif);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    text-shadow: 0 1px 3px black;
+}
+
+.video-js.media-player .video-seek-preview span {
+    display: block;
+    padding: 6px 10px;
+}
+
+.video-js.media-player .video-seek-preview img {
+    display: none;
+}
+
+@container (height >= 150px) {
+    .video-js.media-player .video-seek-preview.has-frame {
+        --preview-width: min(180px, 42cqw, (100cqh - var(--controls-height) - 16px) * 16 / 9);
+        width: var(--preview-width);
+        aspect-ratio: 16 / 9;
+        outline: 1px solid rgba(255, 255, 255, 0.4);
+        outline-offset: -1px;
+    }
+
+    .video-js.media-player .video-seek-preview.has-frame img {
+        display: block;
+        position: absolute;
+        height: auto;
+        /* Override the post viewer's image size limits for the full sprite sheet. */
+        max-width: none !important;
+        max-height: none !important;
+    }
+
+    .video-js.media-player .video-seek-preview.has-frame span {
+        position: absolute;
+        inset: auto 0 0;
+        padding-top: 14px;
+        background: linear-gradient(transparent, rgba(0, 0, 0, 0.85));
+    }
+}
+
+.video-js.media-player .vjs-progress-control:has(.video-seek-preview:not([hidden])) .vjs-time-tooltip {
+    display: none;
+}
+
+.video-js.media-player .vjs-slider,
+.video-js.media-player .vjs-load-progress,
+.video-js.media-player .vjs-load-progress div {
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.2);
+}
+
+.video-js.media-player .vjs-load-progress {
+    background: transparent;
+}
+
+.video-js.media-player :is(.vjs-play-progress, .vjs-volume-level) {
+    border-radius: 999px;
+    background: var(--glass-background);
+}
+
+.video-js.media-player :is(.vjs-play-progress, .vjs-volume-level)::before {
+    content: "";
+    width: 24px;
+    height: 13px;
+    top: 50%;
+    right: 0;
+    transform: translate(50%, -50%);
+    border-radius: 999px;
+    background: var(--thumb-fill);
+    box-shadow: var(--thumb-shadow);
+}
+
+.video-js.media-player .vjs-slider-active :is(.vjs-play-progress, .vjs-volume-level)::before {
+    box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.2);
+}
+
+.video-js.media-player .vjs-control-bar .vjs-volume-panel .vjs-volume-control.vjs-volume-vertical {
+    position: absolute;
+    bottom: 100%;
+    left: 0;
+    width: 100%;
+    height: min(122px, 100cqh - var(--controls-height));
+    margin: 0;
+    border-radius: 14px;
+    background: rgba(7, 17, 30, 0.94);
+    box-shadow: var(--glass-shadow);
+    z-index: 2;
+    transition: opacity 0.15s;
+    pointer-events: none;
+}
+
+.video-js.media-player .vjs-control-bar .vjs-volume-panel:is(.vjs-hover, .vjs-slider-active) .vjs-volume-vertical,
+.video-js.media-player .vjs-control-bar .vjs-volume-panel .vjs-volume-vertical:has(:focus-visible) {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.video-js.media-player .vjs-volume-bar.vjs-slider-vertical {
+    width: 5px;
+    height: auto;
+    margin: 16px auto;
+}
+
+.video-js.media-player .vjs-volume-level {
+    width: 100%;
+}
+
+.video-js.media-player .vjs-volume-level::before {
+    width: 18px;
+    height: 11px;
+    left: 50%;
+    top: 0;
+    transform: translate(-50%, -50%);
+}
+
+/* Keep the same buttons and auto-hide behavior when they float over a narrow video. */
+@container (width < 720px) {
+    .video-js.media-player .vjs-control-bar {
+        --skip-offset: clamp(64px, 21cqw, 96px);
+    }
+
+    .video-js.media-player .vjs-control-bar > :is(.vjs-skip-backward-10, .vjs-play-control, .vjs-skip-forward-10) {
+        --button: 44px;
+        /* The buttons are positioned relative to the top of the control bar. */
+        top: calc(var(--overlay-center) - (100cqh - var(--controls-height)));
+        transform: translate(-50%, -50%);
+        -webkit-backdrop-filter: var(--glass-filter);
+        backdrop-filter: var(--glass-filter);
+        box-shadow: var(--glass-shadow);
+    }
+
+    .video-js.media-player .vjs-control-bar > .vjs-play-control {
+        --button: 52px;
+    }
+
+    .video-js.media-player .vjs-control-bar > :is(.vjs-skip-backward-10, .vjs-skip-forward-10) {
+        background: rgba(7, 17, 30, 0.65);
+    }
+
+    .video-js.media-player .vjs-control-bar > button:is(.vjs-skip-backward-10, .vjs-skip-forward-10):hover {
+        background: rgba(7, 17, 30, 0.85);
+    }
+
+    .video-js.media-player
+        .vjs-control-bar:has(
+            .vjs-menu.vjs-lock-showing,
+            .vjs-menu-button-popup.vjs-hover,
+            .video-seek-preview.has-frame:not([hidden])
+        )
+        > :is(.vjs-skip-backward-10, .vjs-play-control, .vjs-skip-forward-10) {
+        visibility: hidden;
+    }
+}
+
+@container (width < 560px) {
+    .video-js.media-player .vjs-playback-rate {
+        display: none;
+    }
+
+    .video-js.media-player:not(.vjs-live) .vjs-time-control {
+        font-size: 11px;
+    }
+}
+
+@container (width < 350px) {
+    .video-js.media-player:not(.vjs-live) :is(.vjs-time-divider, .vjs-duration) {
+        display: none;
+    }
+}
+
+/* Keep menus and captions clear of the controls, including in fullscreen. */
+.video-js.media-player:not(.vjs-user-inactive.vjs-playing, .vjs-controls-disabled)
+    video::-webkit-media-text-track-display {
+    transform: translateY(calc(-1 * var(--controls-height)));
+}
+
+.video-js.media-player .vjs-text-track-display {
+    bottom: var(--controls-height);
+}
+
+.video-js.media-player .vjs-menu-button-popup .vjs-menu {
+    width: 116px;
+    left: auto;
+    right: -28px;
+    bottom: 100%;
+    margin: 0;
+    z-index: 2;
+}
+
+.video-js.media-player .vjs-playback-rate .vjs-menu {
+    left: -28px;
+    right: auto;
+}
+
+.video-js.media-player .vjs-menu-button-popup .vjs-menu .vjs-menu-content {
+    bottom: 0;
+    width: 100%;
+    max-height: min(250px, 100cqh - var(--controls-height));
+    padding: 5px;
+    border-radius: 12px;
+    font-family: inherit;
+    background: rgba(7, 17, 30, 0.94);
+}
+
+.video-js.media-player .vjs-menu .vjs-menu-item {
+    padding: 7px 4px;
+    border-radius: 8px;
+    text-transform: none;
+    overflow-wrap: anywhere;
+}
+
+.video-js.media-player .vjs-menu .vjs-selected {
+    color: #101923;
+    background: var(--thumb-fill);
+}
+
+.video-js.media-player :is(.vjs-quality-menu-button-HD-flag, .vjs-quality-menu-button-4K-flag)::after {
+    top: 0;
+    right: -1px;
+    height: 13px;
+    line-height: 13px;
+    font-size: 8px;
+    font-weight: bold;
+    background: #1768ae;
+    pointer-events: none;
+}

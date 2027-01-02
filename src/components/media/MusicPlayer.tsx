@@ -10,6 +10,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { type CSSProperties, forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import useSound from "use-sound";
 
+import "./PlayerControls.css";
 import "./MusicPlayer.css";
 import urlJoin from "url-join";
 import { getPublicBasePath } from "../../http-common";
@@ -305,7 +306,7 @@ export const MusicPlayer = forwardRef<
     );
 
     return (
-        <div id="MusicPlayer">
+        <div id="MusicPlayer" className="media-player">
             <div
                 id="song-bg-image"
                 style={{

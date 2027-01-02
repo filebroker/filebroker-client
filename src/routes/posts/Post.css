@@ -1,15 +1,14 @@
 #post-container {
     background-color: #161b22;
     position: relative;
-    left: 50%;
     top: 10%;
-    -webkit-transform: translate(-50%, 0%);
-    transform: translate(-50%, 0%);
+    /* Video.js calculates touch positions from layout offsets, before transforms. */
+    width: fit-content;
+    margin-inline: auto;
     border-radius: 10px;
     box-shadow:
         0 4px 8px 0 rgba(0, 0, 0, 0.2),
         0 6px 20px 0 rgba(0, 0, 0, 0.19);
-    display: inline-block;
 }
 
 #post-container-media-container {

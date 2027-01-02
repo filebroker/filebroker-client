@@ -4,7 +4,11 @@ import "video.js/dist/video-js.css";
 import "videojs-contrib-quality-menu";
 import "videojs-contrib-quality-menu/dist/videojs-contrib-quality-menu.css";
 import Hls from "hls.js";
+import type ProgressControl from "video.js/dist/types/control-bar/progress-control/progress-control";
+import "./PlayerControls.css";
+import "./VideoJS.css";
 
+import type SeekBar from "video.js/dist/types/control-bar/progress-control/seek-bar";
 import type Player from "video.js/dist/types/player";
 
 type PlayerWithQualityMenu = Player & {
@@ -102,6 +106,9 @@ export const VideoJS = (props: any) => {
 
     const playerOptions = {
         ...options,
+        // Video.js 8 applies this flag on all platforms. Keep the thumb moving even when paused.
+        disableSeekWhileScrubbingOnSTV: true,
+        enableSmoothSeeking: true,
         html5: {
             ...options.html5,
             ...(useHlsJs && {
@@ -130,6 +137,11 @@ export const VideoJS = (props: any) => {
             });
 
             loadSources(player, options.sources);
+            setupDoubleTapSeeking(player, options.controlBar.skipButtons);
+            setupSeekBar(player);
+
+            // Video.js polls activity every 250 ms. Resuming while idle can briefly disable the hovered controls.
+            player.getChild("controlBar")?.on(["mouseenter", "focusin"], () => player.userActive(true));
 
             player.on("ended", () => {
                 onEnded?.(player);
@@ -163,9 +175,87 @@ export const VideoJS = (props: any) => {
 
     return (
         <div data-vjs-player>
-            <video ref={videoRef} className="video-js vjs-big-play-centered" playsInline />
+            <video ref={videoRef} className="video-js media-player" playsInline />
         </div>
     );
+};
+
+const setupSeekBar = (player: Player) => {
+    const progress = player.getDescendant("controlBar", "progressControl") as ProgressControl | undefined;
+    const seekBar = progress?.getChild("seekBar") as SeekBar | undefined;
+    if (!progress || !seekBar) return;
+
+    // Video.js records whether playback was active before slideractive and restores it after seeking.
+    seekBar.on("slideractive", () => player.pause());
+    // Video.js handles touchend but leaves a cancelled drag active.
+    progress.on("touchcancel", (event: Event) => {
+        if (seekBar.hasClass("vjs-sliding")) {
+            seekBar.pendingSeekTime(null);
+            progress.handleMouseUp(event);
+        }
+    });
+
+    // Deferred scrubbing also makes arrow keys pause and wait for Enter. Keep keyboard steps immediate.
+    const { stepSeconds } = seekBar.options(undefined);
+    seekBar.stepBack = () => player.currentTime((player.currentTime() ?? 0) - stepSeconds);
+    seekBar.stepForward = () => player.currentTime((player.currentTime() ?? 0) + stepSeconds);
+};
+
+const setupDoubleTapSeeking = (player: Player, skipSeconds: { backward: number; forward: number }) => {
+    const tech = player.tech(true);
+    const controls = player.getChild("controlBar");
+    const feedback = document.createElement("span");
+    feedback.className = "video-skip-feedback";
+    feedback.setAttribute("aria-hidden", "true");
+    player.el().appendChild(feedback);
+    let tapPosition = 0.5;
+    let direction: "forward" | "backward" | undefined;
+    let total = 0;
+    let timeout: number | undefined;
+
+    const reset = () => {
+        if (timeout !== undefined) player.clearTimeout(timeout);
+        timeout = undefined;
+        direction = undefined;
+        total = 0;
+        feedback.classList.remove("visible");
+    };
+    player.on("loadstart", reset);
+
+    // The first tap can reveal a skip button directly under the next tap.
+    const showJump = (side: "forward" | "backward") => {
+        if (direction !== side) reset();
+        if (timeout !== undefined) player.clearTimeout(timeout);
+        direction = side;
+        total += skipSeconds[side];
+        feedback.textContent = side === "forward" ? `+${total}` : `−${total}`;
+        feedback.style.left = side === "forward" ? "87%" : "13%";
+        feedback.classList.add("visible");
+        timeout = player.setTimeout(reset, 800);
+        player.userActive(true);
+    };
+    controls?.getChild("skipForward")?.on("tap", () => showJump("forward"));
+    controls?.getChild("skipBackward")?.on("tap", () => showJump("backward"));
+
+    // Video.js filters out drags, long presses and multi-touch, but its tap event omits coordinates.
+    tech.on("touchstart", (event: TouchEvent) => {
+        const { left, width } = tech.el().getBoundingClientRect();
+        tapPosition = (event.touches[0].clientX - left) / width;
+    });
+
+    tech.on("tap", () => {
+        const side = tapPosition < 1 / 3 ? "backward" : tapPosition > 2 / 3 ? "forward" : undefined;
+        if (!side || !player.hasClass("vjs-has-started")) {
+            reset();
+        } else if (direction === side) {
+            // Use the same skip duration and seek limits as the on-screen button.
+            controls?.getChild(side === "forward" ? "skipForward" : "skipBackward")?.trigger("tap");
+        } else {
+            reset();
+            direction = side;
+            timeout = player.setTimeout(reset, 300);
+        }
+    });
 };
 
 const setupHlsQualityLevels = (player: Player, hls: Hls) => {

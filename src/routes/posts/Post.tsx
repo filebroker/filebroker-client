@@ -1,6 +1,8 @@
 import React, { ReactElement, useEffect, useRef, useState } from "react";
 import { Link, Location, useLocation, useNavigate, useParams } from "react-router-dom";
 import videojs from "video.js";
+import type Player from "video.js/dist/types/player";
+import { setupVideoPreview } from "../../components/media/videoPreview";
 import App from "../../App";
 import http, { getApiUrl, getPublicBasePath } from "../../http-common";
 import VideoJS, { shouldUseNativeHls } from "../../components/media/VideoJS";
@@ -388,9 +390,21 @@ function Post({ app }: PostProps) {
         return () => clearInterval(interval);
     }, [post]);
 
-    const playerRef = React.useRef(null);
-    const handlePlayerReady = (player: any) => {
-        playerRef.current = player;
+    // A refreshed post can gain previews without changing the cached media component.
+    const [videoPlayer, setVideoPlayer] = useState<Player | null>(null);
+    const previewKey = post?.s3_object?.preview_object_key;
+    const usePresignedPreview = Boolean(post?.s3_object_presigned_url);
+    useEffect(() => {
+        if (!videoPlayer || videoPlayer.isDisposed() || !previewKey) return;
+        return setupVideoPreview(
+            videoPlayer,
+            urlJoin(getApiUrl(), "get-object", previewKey),
+            usePresignedPreview ? urlJoin(getApiUrl(), "get-presigned-preview-index", previewKey) : undefined
+        );
+    }, [videoPlayer, previewKey, usePresignedPreview]);
+
+    const handlePlayerReady = (player: Player) => {
+        setVideoPlayer(player);
 
         // You can handle player events here, for example:
         player.on("waiting", () => {
@@ -398,6 +412,7 @@ function Post({ app }: PostProps) {
         });
 
         player.on("dispose", () => {
+            setVideoPlayer(null);
             videojs.log("player will dispose");
         });
     };
@@ -489,6 +504,12 @@ function Post({ app }: PostProps) {
                     autoplay: true,
                     controls: true,
                     responsive: true,
+                    playbackRates: [0.5, 0.75, 1, 1.25, 1.5, 2],
+                    controlBar: {
+                        skipButtons: { backward: 10, forward: 10 },
+                        volumePanel: { inline: false },
+                        remainingTimeDisplay: false,
+                    },
                     fill: true,
                     playsinline: true,
                     preload: "auto",

@@ -260,7 +260,14 @@ export class PostCollectionDetailed {
     }
 }
 
-export type ObjectType = "original" | "thumbnail" | "hls_playlist" | "hls_segment" | "avatar";
+export type ObjectType =
+    | "original"
+    | "thumbnail"
+    | "hls_playlist"
+    | "hls_segment"
+    | "avatar"
+    | "preview_index"
+    | "preview_sprite";
 
 export class S3Object {
     object_key: string;
@@ -282,6 +289,7 @@ export class S3Object {
     metadata_locked_at: string | null;
     metadata_fail_count: number | null;
     object_type: ObjectType;
+    preview_object_key: string | null;
 
     constructor(
         object_key: string,
@@ -302,7 +310,8 @@ export class S3Object {
         thumbnail_disabled: boolean,
         metadata_locked_at: string | null,
         metadata_fail_count: number | null,
-        object_type: ObjectType
+        object_type: ObjectType,
+        preview_object_key: string | null = null
     ) {
         this.object_key = object_key;
         this.sha256_hash = sha256_hash;
@@ -323,6 +332,7 @@ export class S3Object {
         this.metadata_locked_at = metadata_locked_at;
         this.metadata_fail_count = metadata_fail_count;
         this.object_type = object_type;
+        this.preview_object_key = preview_object_key;
     }
 }
 
