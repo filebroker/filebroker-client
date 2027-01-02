@@ -4,7 +4,7 @@ import { AnalyzeQueryRequest, AnalyzeQueryResponse, QueryAutocompleteSuggestion 
 import http from "../../http-common";
 import { replaceStringRange } from "../../Util";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faCircleNotch } from "@fortawesome/free-solid-svg-icons";
+import { faCircleNotch, faFolderOpen } from "@fortawesome/free-solid-svg-icons";
 import "./QueryInput.css";
 import {
     Autocomplete,
@@ -28,7 +28,6 @@ import {
     compileQueryDefinition,
     getContextConstriction,
     getSelectedConstriction,
-    NamedConstriction,
     parseQueryDefinition,
     QueryDefinition,
     QueryMode,
@@ -43,7 +42,12 @@ import { ContextConstrictionChip } from "./ContextConstrictionChip";
 
 let scheduledAnalyzeQueryRequest: NodeJS.Timeout | null = null;
 
-function CompactConstrictions({ items, onOpen }: { items: NamedConstriction[]; onOpen: () => void }) {
+interface ActiveFilter {
+    name: string;
+    condition?: string;
+}
+
+function CompactConstrictions({ items, onOpen }: { items: ActiveFilter[]; onOpen: () => void }) {
     const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
 
     return (
@@ -79,9 +83,11 @@ function CompactConstrictions({ items, onOpen }: { items: NamedConstriction[]; o
                     {items.map((item, index) => (
                         <Box key={index}>
                             <Box sx={{ fontWeight: 600 }}>{item.name}</Box>
-                            <Box component="code" sx={{ color: "text.secondary", whiteSpace: "pre-wrap" }}>
-                                {item.condition}
-                            </Box>
+                            {item.condition && (
+                                <Box component="code" sx={{ color: "text.secondary", whiteSpace: "pre-wrap" }}>
+                                    {item.condition}
+                                </Box>
+                            )}
                         </Box>
                     ))}
                 </Box>
@@ -91,11 +97,13 @@ function CompactConstrictions({ items, onOpen }: { items: NamedConstriction[]; o
 }
 
 function PostConstrictions({
+    collectionTitle,
     params,
     compact,
     hasQuery,
     onOpen,
 }: {
+    collectionTitle?: string;
     params: URLSearchParams;
     compact: boolean;
     hasQuery: boolean;
@@ -104,12 +112,14 @@ function PostConstrictions({
     const context = getContextConstriction(params);
     const selected = getSelectedConstriction(params);
 
-    if (!context && !selected) {
+    const collection = collectionTitle ? { name: `Collection: ${collectionTitle}` } : null;
+    const items = [collection, context, selected].filter((item) => item !== null);
+
+    if (!items.length) {
         return null;
     }
 
-    if (compact && (hasQuery || (context && selected))) {
-        const items = [context, selected].filter((item): item is NamedConstriction => item !== null);
+    if (compact && (hasQuery || items.length > 1)) {
         return <CompactConstrictions items={items} onOpen={onOpen} />;
     }
 
@@ -122,9 +132,22 @@ function PostConstrictions({
                 minWidth: 0,
                 maxWidth: "50%",
                 mr: 0.5,
-                "& .MuiChip-root": { minWidth: "min(40%, 56px)" },
+                "& .MuiChip-root": { minWidth: "min(30%, 56px)" },
             }}
         >
+            {collection && (
+                <Tooltip title={collection.name}>
+                    <Chip
+                        icon={<FontAwesomeIcon icon={faFolderOpen} />}
+                        label={collectionTitle}
+                        aria-label={collection.name}
+                        color="secondary"
+                        variant="outlined"
+                        size="small"
+                        tabIndex={0}
+                    />
+                </Tooltip>
+            )}
             {context && <ContextConstrictionChip context={context} size="small" />}
             {selected && (
                 <Tooltip title={`${selected.name}: ${selected.condition}`}>
@@ -237,6 +260,7 @@ export function GlobalQueryInput({
     let storedScope: StoredQueryScope = "post";
     let placeholder = "Search Posts";
 
+    const { activeCollection } = app.state;
     const collectionMatch = pathName.match(/^\/collection\/(\d+)(?:\/|$)/);
 
     if (collectionMatch) {
@@ -559,6 +583,11 @@ export function GlobalQueryInput({
                             endAdornment={
                                 isPostDetail && (
                                     <PostConstrictions
+                                        collectionTitle={
+                                            activeCollection?.pk === Number(collectionMatch?.[1])
+                                                ? activeCollection?.title
+                                                : undefined
+                                        }
                                         params={params}
                                         compact={compact}
                                         hasQuery={hasQuery}

@@ -73,6 +73,20 @@ function Post({ app }: PostProps) {
     const navigate = useNavigate();
     const { enqueueSnackbar } = useSnackbar();
 
+    const collection = post?.post_collection_item?.post_collection;
+    useEffect(() => {
+        if (collection && collection.pk === Number(collection_id)) {
+            app.setState({ activeCollection: { pk: collection.pk, title: collection.title } });
+        }
+    }, [app, collection, collection_id]);
+
+    // Keep the title visible while moving between items in the same collection.
+    useEffect(() => {
+        if (collection_id) {
+            return () => app.setState({ activeCollection: null });
+        }
+    }, [app, collection_id]);
+
     function normalizeSearch(search: string): string {
         const params = new URLSearchParams(search);
 

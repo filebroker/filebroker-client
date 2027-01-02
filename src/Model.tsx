@@ -88,7 +88,10 @@ export class Post {
     }
 }
 
+export type CollectionSummary = Pick<PostCollection, "pk" | "title">;
+
 export class PostDetailed {
+    post_collection_item?: { post_collection: CollectionSummary };
     pk: number;
     data_url: string | null;
     source_url: string | null;

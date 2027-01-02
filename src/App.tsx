@@ -1,3 +1,4 @@
+import type { CollectionSummary } from "./Model";
 import React, { JSX } from "react";
 import { BrowserRouter, Location, Navigate, NavigateFunction, Route, Routes, useLocation } from "react-router-dom";
 import "@filebroker/react-widgets/lib/styles.css";
@@ -208,6 +209,7 @@ export class App extends React.Component<
         user: User | null;
         loginExpiry: number | null;
         modalStack: ModalContent[];
+        activeCollection: CollectionSummary | null;
         userPreferences: UserPreferences | null;
     }
 > {
@@ -232,6 +234,7 @@ export class App extends React.Component<
             user: null,
             loginExpiry: null,
             modalStack: [],
+            activeCollection: null,
             userPreferences: null,
         };
 
