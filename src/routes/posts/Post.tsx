@@ -41,6 +41,9 @@ import { AddToCollectionDialogue } from "../../components/dialogs/AddToCollectio
 import { useSnackbar } from "notistack";
 import { ShareMenu } from "../../components/dialogs/ShareLinkDialogue";
 import { ActionModal } from "../../components/dialogs/ActionModal";
+import { FilePreviewFallback } from "../../components/media/FilePreviewFallback";
+import { getFileType } from "../../components/media/fileType";
+import { PdfViewer } from "../../components/media/PdfViewer";
 import { FileMetadataDisplay } from "../../components/media/FileMetadataDisplay";
 import { FontAwesomeSvgIcon } from "../../components/layout/FontAwesomeSvgIcon";
 import VisibilitySelect from "../../components/forms/VisibilitySelect";
@@ -437,7 +440,17 @@ function Post({ app }: PostProps) {
 
     const getComponentForData = (post: PostDetailed): ReactElement | undefined => {
         if (post.s3_object != null) {
-            let dataUrl = getApiUrl() + "get-object/" + post.s3_object.object_key;
+            const file = post.s3_object;
+            const metadata = post.s3_object_metadata;
+            const dataUrl = getApiUrl() + "get-object/" + file.object_key;
+            if (getFileType(file, metadata).format === "PDF") {
+                return (
+                    <PdfViewer key={dataUrl} src={dataUrl} name={file.filename || metadata.title || "PDF document"}>
+                        <FilePreviewFallback file={file} metadata={metadata} />
+                    </PdfViewer>
+                );
+            }
+
             if (post.s3_object.mime_type.startsWith("image")) {
                 return (
                     <img
@@ -536,6 +549,8 @@ function Post({ app }: PostProps) {
                     </div>
                 );
             }
+
+            return <FilePreviewFallback file={file} metadata={metadata} />;
         }
     };
 

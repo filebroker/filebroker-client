@@ -43,6 +43,7 @@ function PostSearch({ app }: PostSearchProps) {
 
     useEffect(() => {
         let active = true;
+        setLoadedSearch(null);
         const modal = app.openLoadingModal();
 
         performSearchQuery(search, app, location, navigate, modal)
@@ -89,6 +90,7 @@ function PostSearch({ app }: PostSearchProps) {
         <div id="PostSearch">
             <PageTitle title={formatSearchTitle("Posts", search)} />
             <PaginatedGridView
+                resultsLoaded={loadedSearch === search}
                 itemsProperty={posts}
                 onItemClickPath={(post) => "/post/" + post.pk}
                 pagePath="/posts"

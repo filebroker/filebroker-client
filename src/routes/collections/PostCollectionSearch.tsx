@@ -37,6 +37,7 @@ function PostCollectionSearch({ app }: PostCollectionSearchProps) {
 
     useEffect(() => {
         let active = true;
+        setLoadedSearch(null);
         const modal = app.openLoadingModal();
 
         performSearchQuery("/collection" + search, app, location, navigate, modal)
@@ -74,6 +75,7 @@ function PostCollectionSearch({ app }: PostCollectionSearchProps) {
         <div id="PostCollectionSearch">
             <PageTitle title={formatSearchTitle("Collections", search)} />
             <PaginatedGridView
+                resultsLoaded={loadedSearch === search}
                 itemsProperty={{
                     items: collections,
                     extraction_fn: (collection: PostCollectionQueryObject) => {

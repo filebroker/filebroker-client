@@ -26,9 +26,11 @@ import { ReactNode, useState } from "react";
 import { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import { FontAwesomeSvgIcon } from "../layout/FontAwesomeSvgIcon";
 import { faMusic, faImage, faVideo } from "@fortawesome/free-solid-svg-icons";
+import SearchOffIcon from "@mui/icons-material/SearchOff";
 import SelectAllIcon from "@mui/icons-material/SelectAll";
 import DeselectIcon from "@mui/icons-material/Deselect";
 import { S3Object, S3ObjectMetadata, UserPublic } from "../../Model";
+import { getFileType } from "../media/fileType";
 import { formatDurationString } from "../../Util";
 
 export interface PaginatedGridViewItem {
@@ -88,8 +90,67 @@ export function getMediaDurationDisplayForItem(item: PaginatedGridViewItem): str
     }
 }
 
+function GridThumbnail({
+    item,
+    mediaTypeIcon,
+    duration,
+}: {
+    item: PaginatedGridViewItem;
+    mediaTypeIcon?: IconDefinition;
+    duration?: string;
+}) {
+    const thumbnailUrl =
+        item.thumbnail_url
+        || (item.thumbnail_object_key && urlJoin(getApiUrl(), "get-object", item.thumbnail_object_key));
+    const fallback = !thumbnailUrl && item.s3_object ? getFileType(item.s3_object, item.s3_object_metadata) : null;
+
+    return (
+        <>
+            {fallback ? (
+                <span className="thumbnail_file_icon" role="img" aria-label={fallback.format}>
+                    <FontAwesomeIcon icon={mediaTypeIcon ?? fallback.icon} />
+                </span>
+            ) : (
+                <LazyLoadImage
+                    alt={`Thumbnail for item ${item.pk}`}
+                    src={thumbnailUrl || urlJoin(getPublicBasePath(), "logo512.png")}
+                    effect="blur"
+                    placeholderSrc={urlJoin(getPublicBasePath(), "logo192.png")}
+                    className="thumb-img"
+                />
+            )}
+            {!fallback && mediaTypeIcon && (
+                <span className="thumbnail_media_icon">
+                    <FontAwesomeSvgIcon fontSize="inherit" icon={mediaTypeIcon} />
+                </span>
+            )}
+            {duration && <span className="thumbnail_duration_badge">{duration}</span>}
+        </>
+    );
+}
+
+function EmptyGrid({ page, search }: { page: number; search: string }) {
+    const firstPage = new URLSearchParams(search);
+    firstPage.delete("page");
+
+    return (
+        <li className="grid-empty">
+            <SearchOffIcon aria-hidden="true" />
+            <strong role="status">{page > 0 ? "No results on this page" : "No results found"}</strong>
+            {page > 0 ? (
+                <Button component={Link} to={{ search: firstPage.toString() }} color="secondary">
+                    Go to first page
+                </Button>
+            ) : (
+                <span>Try a different search or adjust your filters.</span>
+            )}
+        </li>
+    );
+}
+
 export function PaginatedGridView({
     itemsProperty,
+    resultsLoaded,
     onItemClickPath,
     stripQueryParamsOnItemClick,
     pagePath,
@@ -101,6 +162,7 @@ export function PaginatedGridView({
     getMediaDurationDisplay = undefined,
     isDesktop = true,
 }: {
+    resultsLoaded: boolean;
     itemsProperty: PaginatedGridViewItem[] | PaginatedGridViewItemFunction<any>;
     onItemClickPath: (item: PaginatedGridViewItem) => string;
     stripQueryParamsOnItemClick?: boolean;
@@ -161,22 +223,11 @@ export function PaginatedGridView({
                         height: "100%",
                         paddingTop: headerControls ? "12px" : "25px",
                         paddingBottom: "25px",
-                        gridTemplateColumns: "repeat(auto-fill, minmax(360px, 1fr))!important",
+                        gridTemplateColumns: "repeat(auto-fill, minmax(min(360px, 100%), 1fr))!important",
                     }}
                 >
+                    {resultsLoaded && items.length === 0 && <EmptyGrid page={pageParam} search={search} />}
                     {items.map((item) => {
-                        let thumbnailUrl;
-                        if (item.thumbnail_url) {
-                            thumbnailUrl = item.thumbnail_url;
-                        } else if (item.thumbnail_object_key) {
-                            thumbnailUrl = urlJoin(getApiUrl(), "get-object", item.thumbnail_object_key);
-                        } else {
-                            thumbnailUrl = urlJoin(getPublicBasePath(), "logo512.png");
-                        }
-
-                        const mediaTypeIcon = getMediaTypeIcon?.(item);
-                        const duration = getMediaDurationDisplay?.(item);
-
                         return (
                             <ImageListItem key={item.pk} data-grid-item-pk={item.pk}>
                                 <Button
@@ -210,22 +261,11 @@ export function PaginatedGridView({
                                     <div key={"flex_" + item.pk} className="paginated_grid_view_item_wrapper_flexbox">
                                         <div key={"thumbnail_wrapper_" + item.pk} className="thumbnail_wrapper">
                                             <div key={"thumbnail_wrapper_img_" + item.pk} className="thumbnail_image">
-                                                <LazyLoadImage
-                                                    alt={`Thumnail for item ${item.pk}`}
-                                                    src={thumbnailUrl}
-                                                    effect="blur"
-                                                    placeholderSrc={urlJoin(getPublicBasePath(), "logo192.png")}
-                                                    className="thumb-img"
+                                                <GridThumbnail
+                                                    item={item}
+                                                    mediaTypeIcon={getMediaTypeIcon?.(item)}
+                                                    duration={getMediaDurationDisplay?.(item)}
                                                 />
-
-                                                {mediaTypeIcon && (
-                                                    <span className="thumbnail_media_icon">
-                                                        <FontAwesomeSvgIcon fontSize="inherit" icon={mediaTypeIcon} />
-                                                    </span>
-                                                )}
-                                                {duration && (
-                                                    <span className="thumbnail_duration_badge">{duration}</span>
-                                                )}
                                             </div>
                                         </div>
                                         <div key={"footer_" + item.pk} className="paginated_grid_view_item_footer">
@@ -479,18 +519,6 @@ export function PreviewGrid({
                 }}
             >
                 {items.map((item) => {
-                    let thumbnailUrl;
-                    if (item.thumbnail_url) {
-                        thumbnailUrl = item.thumbnail_url;
-                    } else if (item.thumbnail_object_key) {
-                        thumbnailUrl = urlJoin(getApiUrl(), "get-object", item.thumbnail_object_key);
-                    } else {
-                        thumbnailUrl = urlJoin(getPublicBasePath(), "logo512.png");
-                    }
-
-                    const mediaTypeIcon = getMediaTypeIcon?.(item);
-                    const duration = getMediaDurationDisplay?.(item);
-
                     return (
                         <ImageListItem key={item.pk}>
                             <Button
@@ -509,19 +537,11 @@ export function PreviewGrid({
                                             key={"thumbnail_wrapper_img_" + item.pk}
                                             className="preview_thumbnail_image"
                                         >
-                                            <LazyLoadImage
-                                                alt={`Thumnail for item ${item.pk}`}
-                                                src={thumbnailUrl}
-                                                effect="blur"
-                                                placeholderSrc={urlJoin(getPublicBasePath(), "logo192.png")}
-                                                className="thumb-img"
+                                            <GridThumbnail
+                                                item={item}
+                                                mediaTypeIcon={getMediaTypeIcon?.(item)}
+                                                duration={getMediaDurationDisplay?.(item)}
                                             />
-                                            {mediaTypeIcon && (
-                                                <span className="thumbnail_media_icon">
-                                                    <FontAwesomeSvgIcon fontSize="inherit" icon={mediaTypeIcon} />
-                                                </span>
-                                            )}
-                                            {duration && <span className="thumbnail_duration_badge">{duration}</span>}
                                         </div>
                                     </div>
                                     <div key={"footer_" + item.pk} className="paginated_grid_view_item_footer">

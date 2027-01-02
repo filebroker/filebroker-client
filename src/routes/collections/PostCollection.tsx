@@ -162,6 +162,7 @@ export function PostCollection({ app }: { app: App }) {
         }
 
         const requestId = ++postsRequestId.current;
+        setLoadedSearch(null);
         const modal = app.openLoadingModal();
 
         performSearchQuery("/collection/" + postCollection.pk + search, app, location, navigate, modal)
@@ -454,6 +455,7 @@ export function PostCollection({ app }: { app: App }) {
                 </div>
             </div>
             <PaginatedGridView
+                resultsLoaded={loadedSearch === location.pathname + search}
                 itemsProperty={{
                     items: collectionPosts,
                     extraction_fn: (item: PostCollectionItemQueryObject) => {

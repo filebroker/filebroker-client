@@ -14,7 +14,7 @@
 #post-container-media-container {
     display: flex;
     justify-content: center;
-    min-width: 350px;
+    min-width: min(350px, calc(100vw - 20px));
 }
 
 @media all and (orientation: landscape) {
